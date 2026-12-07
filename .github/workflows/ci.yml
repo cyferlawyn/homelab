@@ -9,6 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # gitleaks scans the commit range, needs history
       - name: yamllint
         run: pipx install yamllint && yamllint .
       - name: shellcheck
