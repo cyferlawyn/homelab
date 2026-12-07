@@ -1,0 +1,42 @@
+name: Factory
+
+# Label an issue to advance it one stage. A human merges each resulting PR (the quality gate).
+#   factory:spec -> factory:plan -> factory:tasks -> factory:implement (repeat until tasks.md is done)
+on:
+  issues:
+    types: [labeled]
+
+concurrency:
+  group: factory-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  agent:
+    if: startsWith(github.event.label.name, 'factory:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve stage
+        id: stage
+        run: echo "name=${LABEL#factory:}" >> "$GITHUB_OUTPUT"
+        env:
+          LABEL: ${{ github.event.label.name }}
+
+      - name: Run stage agent
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: /${{ steps.stage.outputs.name }} ${{ github.event.issue.number }}
+          claude_args: >-
+            --max-turns 60
+            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(git:*),Bash(gh issue:*),Bash(gh pr:*),Bash(docker compose config:*),Bash(yamllint:*),Bash(shellcheck:*),WebFetch,WebSearch"

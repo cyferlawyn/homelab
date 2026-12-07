@@ -1,0 +1,32 @@
+# Homelab – Project Constitution
+
+Docker Compose based home lab (CA, cert issuance, authn/authz, observability, logging, ...).
+**Nobody writes code by hand here. Agents do, driven by specs.** Read `docs/factory.md` for the pipeline.
+
+## Non-negotiables
+1. **Spec first.** No implementation without an approved `specs/NNN-slug/spec.md` and `plan.md`.
+   If code and spec disagree, fix the spec in a separate PR – never silently drift.
+2. **No secrets in git.** Use Docker secrets / `.env` (git-ignored) and commit only `*.example` files.
+3. **Everything is reproducible:** `docker compose up -d` from a clean clone (plus documented bootstrap) must work.
+4. **TLS everywhere** inside the lab; certificates come from our own CA (see spec 001 once merged).
+5. **Pin image versions** (tag, ideally digest). Never `latest`.
+6. **Every service has:** healthcheck, restart policy, resource-sane defaults, a log driver config, and a README section.
+7. **Small PRs:** one task (or a few closely related) from `tasks.md` per PR.
+
+## Repo layout
+- `specs/NNN-slug/{spec,plan,tasks}.md` – source of truth (templates in `specs/_templates/`)
+- `infra/<service>/` – compose fragments, configs, per-service README
+- `compose.yaml` – top level, uses `include:` of `infra/*/compose.yaml`
+- `docs/` – factory docs, ADRs in `docs/adr/`
+- `.claude/commands/` – the agent role prompts (`/spec`, `/plan`, `/tasks`, `/implement`)
+
+## Conventions
+- Compose files: `compose.yaml`, 2-space YAML, `yamllint`-clean.
+- Shell: `set -euo pipefail`, `shellcheck`-clean.
+- Commit style: Conventional Commits, referencing the spec (`feat(step-ca): ... (spec 001, T3)`).
+- Spec language: requirements are testable; each acceptance criterion maps to a CI/smoke check where possible.
+
+## Agent etiquette
+- Never merge your own PR. Never push to `main`.
+- When requirements are ambiguous, list `NEEDS CLARIFICATION` items in the spec/PR instead of guessing.
+- Stay inside the scope of the issue/task you were given.
