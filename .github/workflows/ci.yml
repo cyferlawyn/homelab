@@ -1,0 +1,42 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: yamllint
+        run: pipx install yamllint && yamllint .
+      - name: shellcheck
+        run: |
+          mapfile -t f < <(git ls-files '*.sh')
+          [ ${#f[@]} -eq 0 ] || shellcheck "${f[@]}"
+      - name: compose config
+        run: |
+          if [ -f compose.yaml ]; then
+            if [ -f .env.example ]; then cp .env.example .env; fi
+            docker compose config -q
+          fi
+      - name: secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  # Smoke test: bring the stack up and run checks once a compose.yaml exists.
+  smoke:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Up + healthchecks
+        run: |
+          [ -f compose.yaml ] || { echo "no compose.yaml yet"; exit 0; }
+          [ -f .env.example ] && cp .env.example .env || true
+          docker compose up -d --wait --wait-timeout 180
+          docker compose ps
+      - name: Teardown
+        if: always()
+        run: '[ -f compose.yaml ] && docker compose down -v || true'

@@ -1,0 +1,19 @@
+name: Lab capability request
+description: Describe a capability you want. The factory turns it into spec → plan → tasks → code.
+labels: []
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What do you want and why?
+      description: Outcome-focused. Leave tech choices open unless you have a hard preference.
+    validations: {required: true}
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints / preferences
+      placeholder: "e.g. must be FOSS, must work offline, integrates with SSO"
+  - type: textarea
+    id: done
+    attributes:
+      label: How will we know it works?
