@@ -2,13 +2,13 @@
 Spec: ./spec.md · Plan: ./plan.md · Issue: #3
 Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P] tasks)
 
-- [ ] T1 Validate plan assumptions (spike, no merged infra)
+- [x] T1 Validate plan assumptions (spike, no merged infra)
   - Files: `specs/001-internal-ca/research-notes.md` (short findings; only if deviations) – otherwise PR comment
   - Covers: AC-2, AC-5, AC-6 (de-risks)
   - Depends on: none
   - Done when: a throwaway run shows step-ca 0.30.2 accepts `ca.json` options `claims.defaultTLSCertDuration`, `minTLSCertDuration`, and ACME http-01 works over Docker aliases on an `internal: true` network; advisories for step-ca re-checked. Deviations are listed and, if any, sent back as a separate spec/plan PR.
 
-- [ ] T2 Repo scaffolding: ignores, env and secret examples
+- [x] T2 Repo scaffolding: ignores, env and secret examples
   - Files: `.gitignore` (add `pki/`, `pki-offline/`), `.env.example` (lifetimes, hostnames, `PKI_OFFLINE_DIR`), `pki/secrets/*.example`
   - Covers: AC-9
   - Depends on: none

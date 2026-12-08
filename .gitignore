@@ -1,3 +1,10 @@
 .env
 *.key
 secrets/
+
+# Generated PKI material (spec 001) – never commit
+pki/*
+!pki/secrets/
+pki/secrets/*
+!pki/secrets/*.example
+pki-offline/
