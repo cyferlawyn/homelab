@@ -59,6 +59,8 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # factory-advance.yml dispatches this workflow, so the actor is the Actions bot (not '*').
+          allowed_bots: 'github-actions'
           prompt: /${{ steps.stage.outputs.name }} ${{ steps.stage.outputs.issue }}
           claude_args: >-
             --max-turns 60
