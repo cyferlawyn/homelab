@@ -27,7 +27,7 @@ See [definition-of-ready-done.md](definition-of-ready-done.md). Each stage check
 2. Open an issue with the *Lab capability request* template.
 3. Add `factory:spec`; review/comment on the PR (use `@claude` in review comments to have it revise); merge.
 4. If the spec says `Needs research: yes`, add `factory:research`. Merging the research PR is *your decision* on the tool; the Architect treats it as binding. Skip this stage when the tool is already fixed.
-5. Repeat with the next label. After each merged implementation PR, re-apply `factory:implement` (remove first) for the next task.
+5. Repeat with the next label. After each merged implementation PR, `factory-advance.yml` starts the next task automatically (via `workflow_dispatch`, because label events from `GITHUB_TOKEN` don't trigger workflows). It stops when `tasks.md` has no unchecked tasks and comments on the issue. To run a stage manually, use Actions → Factory → Run workflow.
 
 ## Setup requirements
 - Secret `CLAUDE_CODE_OAUTH_TOKEN` (already used by existing workflows).

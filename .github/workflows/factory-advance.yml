@@ -1,0 +1,47 @@
+name: Factory advance
+
+# After a human merges an implementation PR, start the next task automatically while tasks remain.
+# Human merge stays the gate: one task PR -> one merge -> next task. Stops when tasks.md is fully ticked.
+on:
+  pull_request:
+    types: [closed]
+
+jobs:
+  next-task:
+    if: >-
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.user.login == 'claude[bot]' &&
+      startsWith(github.event.pull_request.head.ref, 'impl/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PR_BODY: ${{ github.event.pull_request.body }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Find issue and remaining tasks
+        id: next
+        run: |
+          issue=$(printf '%s' "$PR_BODY" | grep -oE 'Refs #[0-9]+' | head -1 | grep -oE '[0-9]+' || true)
+          [ -n "$issue" ] || { echo "No 'Refs #n' in PR body; nothing to advance."; exit 0; }
+          spec=$(grep -lE "Issue: #${issue}( |$)" specs/*/spec.md | head -1 || true)
+          [ -n "$spec" ] || { echo "No spec for issue #$issue."; exit 0; }
+          tasks="$(dirname "$spec")/tasks.md"
+          remaining=$(grep -cE '^- \[ \] T[0-9]+' "$tasks" || true)
+          echo "issue=$issue" >> "$GITHUB_OUTPUT"
+          echo "remaining=$remaining" >> "$GITHUB_OUTPUT"
+          echo "Issue #$issue: $remaining unchecked task(s) in $tasks"
+
+      - name: Start next implement run
+        if: steps.next.outputs.remaining != '' && steps.next.outputs.remaining != '0'
+        run: gh workflow run factory.yml -f stage=implement -f issue="${{ steps.next.outputs.issue }}"
+
+      - name: Announce completion
+        if: steps.next.outputs.remaining == '0'
+        run: gh issue comment "${{ steps.next.outputs.issue }}" --body "All tasks in tasks.md are ticked. Please verify the capability Definition of Done (docs/definition-of-ready-done.md) before closing this issue."
