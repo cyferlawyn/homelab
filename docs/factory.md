@@ -8,6 +8,7 @@ flowchart LR
   P -->|human merges| T[label factory:tasks → Planner → tasks.md PR]
   T -->|human merges| M[label factory:implement → Implementer → code PR]
   M --> C[CI: lint, compose config, secret scan, smoke]
+  C -.red, max 2 tries.-> F[fix-ci agent pushes fix] -.-> C
   C --> R[Claude review on PR]
   R -->|human merges| D[main]
   M -.next task.-> M
@@ -17,6 +18,9 @@ You act as product owner and approver; agents do all writing. Each arrow out of 
 
 ## Quality gates
 See [definition-of-ready-done.md](definition-of-ready-done.md). Each stage checks its Definition of Ready first (failing issues get `needs-info` and a checklist of gaps instead of a PR) and each PR carries a Definition of Done checklist.
+
+## Self-healing CI
+`factory-fix-ci.yml` runs when CI fails on a PR opened by a factory agent (branches `spec/`, `research/`, `plan/`, `tasks/`, `impl/`). The CI Fixer (`/fix-ci`) diagnoses the root cause, pushes a `fix(ci):` commit, and comments. After 2 attempts it stops, labels the PR `needs-info` and leaves it to a human. It must never disable checks or add broad allowlists. Caveats: `workflow_run` workflows only take effect once merged to `main`; the fixer cannot run gitleaks locally, so secret-scan fixes are verified by the next CI run.
 
 ## Operating it
 1. Create labels once: `factory:spec`, `factory:research`, `factory:plan`, `factory:tasks`, `factory:implement`, plus `needs-info`.
