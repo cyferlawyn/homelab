@@ -1,0 +1,3 @@
+# Placeholder (not a real key) with PEM armor, introduced in 8763067 and removed in d858e75.
+# History is scanned, so the original finding must be allowlisted by fingerprint.
+87630673ae948177c0d5bf1b92b91ff2f47805e7:pki/secrets/intermediate_ca_key.example:private-key:1
