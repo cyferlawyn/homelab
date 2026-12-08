@@ -1,5 +1,5 @@
 # Research 001: Internal CA and certificate issuance
-Spec: ./spec.md   ·   Date: 2026-12-08   ·   Status: Proposed
+Spec: ./spec.md   ·   Date: 2026-12-08   ·   Status: Accepted (step-ca)
 
 All sources accessed 2026-12-08. Web content was treated as untrusted data; only facts were extracted. Anything not verified is marked `unverified`.
 
@@ -97,7 +97,7 @@ Runner-up: **OpenBao PKI** if the lab later wants a general secrets manager anyw
 - Metrics gap (NFR-4): rely on logs for v1.
 - Exit: root and intermediate are standard PEM files produced outside the CA; leaf certs are short-lived (30d). Migrating means pointing the same root/intermediate at another ACME CA (e.g. OpenBao) and changing the ACME directory URL in clients. Root trust on clients is unaffected.
 
-## Open questions for the human
-1. Accept step-ca, or prefer the runner-up (OpenBao) for future reuse as a secrets manager?
-2. Is "metrics desirable" truly optional for v1 (we assume yes)?
-3. The plan stage must verify the fixed version (see risks); no action needed now.
+## Decisions (resolved by @cyferlawyn, 2026-12-08)
+1. **step-ca accepted.** Try it first, before other alternatives; OpenBao stays the fallback.
+2. **Metrics are desirable only**, not required for v1 (NFR-4 stays optional; rely on logs).
+3. Not a question: the plan stage must still verify and pin the fixed step-ca version (see risks).
