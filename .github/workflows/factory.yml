@@ -39,4 +39,4 @@ jobs:
           prompt: /${{ steps.stage.outputs.name }} ${{ github.event.issue.number }}
           claude_args: >-
             --max-turns 60
-            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(git:*),Bash(gh issue:*),Bash(gh pr:*),Bash(docker compose config:*),Bash(yamllint:*),Bash(shellcheck:*),WebFetch,WebSearch"
+            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(git:*),Bash(gh issue:*),Bash(gh label:*),Bash(gh pr:*),Bash(docker compose config:*),Bash(yamllint:*),Bash(shellcheck:*),WebFetch,WebSearch"

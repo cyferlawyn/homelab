@@ -12,6 +12,7 @@ Docker Compose based home lab (CA, cert issuance, authn/authz, observability, lo
 5. **Pin image versions** (tag, ideally digest). Never `latest`.
 6. **Every service has:** healthcheck, restart policy, resource-sane defaults, a log driver config, and a README section.
 7. **Small PRs:** one task (or a few closely related) from `tasks.md` per PR.
+8. **Ready and Done:** work starts only when the Definition of Ready in `docs/definition-of-ready-done.md` is met, and a PR is only complete when its Definition of Done checklist is satisfied. Reviewers check the PR against that checklist.
 
 ## Repo layout
 - `specs/NNN-slug/{spec,research,plan,tasks}.md` – source of truth (templates in `specs/_templates/`)

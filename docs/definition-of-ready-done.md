@@ -1,0 +1,58 @@
+# Definition of Ready (DoR) and Definition of Done (DoD)
+
+Agents enforce these. **Before** a stage runs, the agent checks that stage's DoR; if it fails, it stops, comments the gaps on the issue as a checklist, swaps the `factory:*` label for `needs-info`, and opens no PR. **Before** opening a PR, the agent self-checks the stage's DoD and pastes the checklist into the PR body, marking unmet items honestly. A human merge still decides.
+
+## DoR – an issue is ready for `factory:spec` when
+- [ ] **Outcome:** states the capability wanted and *why*, in one or two sentences.
+- [ ] **Not a solution in disguise:** no tool/image/config is prescribed. If one is a hard requirement, it is marked `Fixed choice: <tool> – <reason>`.
+- [ ] **Constraints:** listed explicitly (license, offline, resources, integrations) or `none`.
+- [ ] **Success signals:** at least two, each observable with a command or behaviour ("`curl https://x` validates against the lab CA"), not adjectives ("secure", "fast").
+- [ ] **Single capability:** it can be specified in one `spec.md` and delivered in a small chain of PRs. Otherwise split it.
+- [ ] **Dependencies:** other capabilities it needs are named (issue/spec numbers) and are merged or in flight.
+- [ ] **Research flag:** `Needs research: yes | no` is stated or clearly implied by an open tool choice.
+- [ ] **Safe to publish:** no secrets, real hostnames or personal data.
+
+## DoR – entry gates for later stages
+| Stage | Ready when |
+|-------|------------|
+| `factory:research` | `spec.md` is on `main`, Status Approved, and its `NEEDS CLARIFICATION` items are resolved or explicitly deferred. |
+| `factory:plan` | Spec Approved on `main`; if the spec needs research, `research.md` is merged and Accepted. |
+| `factory:tasks` | `plan.md` is on `main`, every acceptance criterion has a validation step, `docs/stack.md` lists the chosen component. |
+| `factory:implement` | `tasks.md` is on `main` and at least one unchecked task has all its dependencies done. |
+
+## DoD per stage (the PR must satisfy)
+**Spec**
+- [ ] Template complete; Status set; links the issue.
+- [ ] Requirements are testable; every acceptance criterion says how it can be checked.
+- [ ] No technology choices (unless an issue `Fixed choice`).
+- [ ] Open questions are under `NEEDS CLARIFICATION`, none invented.
+- [ ] `Needs research` is set.
+
+**Research**
+- [ ] 4–8 weighted criteria, derived from the spec and stack.
+- [ ] 3–5 real candidates; every fact cited with URL and access date, unknowns marked `unverified`.
+- [ ] Scored table, rejected candidates with the deciding reason.
+- [ ] Recommendation with confidence, what would change it, risks and exit strategy.
+
+**Plan**
+- [ ] Every acceptance criterion maps to a validation step.
+- [ ] Images pinned (looked up, not guessed); network, volumes, secrets and healthchecks described.
+- [ ] Security and observability sections filled in; ADR added for significant decisions.
+- [ ] `docs/stack.md` updated.
+
+**Tasks**
+- [ ] Each task is small, names its files, the ACs it covers and a concrete "done when" check.
+- [ ] Every acceptance criterion is covered by at least one task; order respects dependencies.
+
+**Implementation (per PR)**
+- [ ] CI green (yamllint, shellcheck, `compose config`, gitleaks, smoke).
+- [ ] The task's "done when" check was run, or the PR states honestly what could not be verified.
+- [ ] Meets the constitution: pinned images, healthcheck, restart policy, logging config, no secrets, TLS.
+- [ ] Per-service README updated; `tasks.md` ticked; `docs/stack.md` consistent.
+- [ ] PR lists the ACs covered.
+
+## DoD – the whole capability
+- [ ] All tasks ticked and merged.
+- [ ] Every acceptance criterion verified by an automated check or a documented manual step.
+- [ ] `docs/stack.md` and docs reflect the final state; spec Status is Approved/Implemented.
+- [ ] A fresh clone plus the documented bootstrap brings it up.
