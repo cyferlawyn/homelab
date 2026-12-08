@@ -10,7 +10,7 @@ Spec: [001](../../specs/001-internal-ca/spec.md) · Plan: [plan.md](../../specs/
 - Network: `lab-pki` (`internal: true`, no egress). No host ports are published. Other services reach it at `https://ca.lab.internal:9000` (Docker alias; override with `CA_HOSTNAME`).
 - ACME directory: `https://ca.lab.internal:9000/acme/acme/directory`.
 - Persistence: the `step-ca-db` volume holds the issuance database. The root key is never in a volume.
-- Hardening: read-only root FS, `cap_drop: ALL`, `no-new-privileges`, 256 MiB memory limit, pids limit.
+- Hardening: read-only root FS, `cap_drop: ALL` plus `NET_BIND_SERVICE` (the image's `step-ca` binary needs that file capability to exec), `no-new-privileges`, 256 MiB memory limit, pids limit.
 - Healthcheck: `step ca health` against `localhost:9000` using the lab root certificate.
 - Restart `unless-stopped`; logs use `json-file` (10 MiB x 3).
 

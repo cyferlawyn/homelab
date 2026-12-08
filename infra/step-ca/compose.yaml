@@ -8,6 +8,9 @@ services:
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
+    # The image's step-ca binary carries the file capability NET_BIND_SERVICE; without it in
+    # the bounding set, exec fails with "Operation not permitted" (exit 126). Port 9000 does not need it.
+    cap_add: [NET_BIND_SERVICE]
     security_opt:
       - no-new-privileges:true
     mem_limit: 256m
