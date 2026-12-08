@@ -23,3 +23,11 @@ if ! docker compose up -d --wait --wait-timeout 180; then
   exit 1
 fi
 docker compose ps
+
+# Spec 001: PKI assertions.
+if [ -x scripts/pki-smoke.sh ]; then
+  if ! ./scripts/pki-smoke.sh; then
+    dump
+    exit 1
+  fi
+fi

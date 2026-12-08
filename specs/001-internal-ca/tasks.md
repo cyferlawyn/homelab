@@ -32,7 +32,7 @@ Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P]
   - Depends on: T4
   - Done when: `curl --cacert pki/certs/root_ca.crt --resolve sample.lab.internal:8443:127.0.0.1 https://sample.lab.internal:8443` succeeds without `-k`; `openssl s_client -verify_return_error -showcerts` exits 0 with ≥2 certs presented.
 
-- [ ] T6 Smoke test script and CI wiring
+- [x] T6 Smoke test script and CI wiring
   - Files: `scripts/pki-smoke.sh`, `scripts/pki-check-config.sh` (healthcheck/restart/logging/`@sha256` assertions), `scripts/ci/smoke.sh` (calls both scripts; the `smoke` job runs it automatically when present – agents cannot edit `.github/workflows/`)
   - Covers: AC-1, AC-2, AC-3, AC-4, AC-6, AC-9, AC-10, AC-11
   - Depends on: T5
