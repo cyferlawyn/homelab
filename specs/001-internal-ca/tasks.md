@@ -14,7 +14,7 @@ Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P]
   - Depends on: none
   - Done when: `git check-ignore pki/certs/root_ca.crt pki-offline/x` matches; `git ls-files | grep -Ei '\.key$|password'` lists only `*.example`; `yamllint .` clean.
 
-- [ ] T3 Bootstrap script: root, intermediate, ca.json
+- [x] T3 Bootstrap script: root, intermediate, ca.json
   - Files: `scripts/pki-bootstrap.sh`, `infra/step-ca/ca.json.tmpl`
   - Covers: AC-4, AC-7, AC-9
   - Depends on: T1, T2
