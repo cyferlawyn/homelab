@@ -71,6 +71,8 @@ chmod 644 pki/secrets/ca_password pki/secrets/intermediate_ca_key
 
 sed -e "s|@CA_HOSTNAME@|$CA_HOSTNAME|g" -e "s|@LEAF_LIFETIME@|$LEAF_LIFETIME|g" \
   infra/step-ca/ca.json.tmpl > pki/config/ca.json
+# umask 077 above made this 600; the step-ca container user (different uid) must be able to read it. No secrets inside.
+chmod 644 pki/config/ca.json
 
 openssl verify -CAfile pki/certs/root_ca.crt pki/certs/intermediate_ca.crt
 

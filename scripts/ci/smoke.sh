@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# CI hook: replaces the generic `docker compose up` check in the smoke job.
+# Agents extend this (T6 adds the PKI assertions). On failure it prints container
+# state and logs, because the job's teardown removes the containers afterwards.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+
+dump() {
+  echo "::group::smoke diagnostics"
+  docker compose ps -a || true
+  docker compose logs --no-color --tail=100 || true
+  docker compose ps -aq | while read -r c; do
+    docker inspect -f '{{.Name}} status={{.State.Status}} exit={{.State.ExitCode}} health={{if .State.Health}}{{.State.Health.Status}}{{end}}' "$c" || true
+    docker inspect -f '{{if .State.Health}}{{range .State.Health.Log}}{{.Output}}{{end}}{{end}}' "$c" | tail -n 20 || true
+  done
+  echo "--- uid of runner: $(id -u); pki permissions:"
+  ls -lnR pki 2>/dev/null || true
+  echo "::endgroup::"
+}
+
+if ! docker compose up -d --wait --wait-timeout 180; then
+  dump
+  exit 1
+fi
+docker compose ps
