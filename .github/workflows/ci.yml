@@ -37,8 +37,14 @@ jobs:
         run: |
           [ -f compose.yaml ] || { echo "no compose.yaml yet"; exit 0; }
           [ -f .env.example ] && cp .env.example .env || true
-          docker compose up -d --wait --wait-timeout 180
-          docker compose ps
+          # Hooks: agents change CI behaviour by editing these scripts, never this workflow.
+          if [ -x scripts/ci/bootstrap.sh ]; then scripts/ci/bootstrap.sh; fi
+          if [ -x scripts/ci/smoke.sh ]; then
+            scripts/ci/smoke.sh
+          else
+            docker compose up -d --wait --wait-timeout 180
+            docker compose ps
+          fi
       - name: Teardown
         if: always()
         run: '[ -f compose.yaml ] && docker compose down -v || true'
