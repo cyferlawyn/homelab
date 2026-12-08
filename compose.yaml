@@ -1,0 +1,3 @@
+# Top level: each capability lives in infra/<service>/compose.yaml.
+include:
+  - path: infra/step-ca/compose.yaml

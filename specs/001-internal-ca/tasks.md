@@ -20,7 +20,7 @@ Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P]
   - Depends on: T1, T2
   - Done when: on a clean clone `scripts/pki-bootstrap.sh` creates `pki/certs/{root_ca,intermediate_ca}.crt`, the encrypted intermediate key and password secret, writes the root key only to `PKI_OFFLINE_DIR`, refuses a dir inside the working tree, and `openssl verify -CAfile pki/certs/root_ca.crt pki/certs/intermediate_ca.crt` passes; validity is 10y/5y by default; `shellcheck` clean.
 
-- [ ] T4 step-ca Compose service
+- [x] T4 step-ca Compose service
   - Files: `infra/step-ca/compose.yaml`, `infra/step-ca/README.md` (service, bootstrap, root-key backup sections), `compose.yaml` (top-level `include:`)
   - Covers: AC-1, AC-6, AC-10, AC-11
   - Depends on: T3
