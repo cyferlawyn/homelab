@@ -41,6 +41,7 @@ jobs:
       - name: Resolve stage
         id: stage
         run: |
+          tools='Read,Write,Edit,Glob,Grep,Bash(git:*),Bash(gh issue:*),Bash(gh label:*),Bash(gh pr:*),Bash(docker compose config:*),Bash(yamllint:*),Bash(shellcheck:*),WebFetch,WebSearch'
           if [ "$EVENT" = workflow_dispatch ]; then
             echo "name=$STAGE" >> "$GITHUB_OUTPUT"
             echo "issue=$ISSUE" >> "$GITHUB_OUTPUT"
@@ -48,6 +49,12 @@ jobs:
             echo "name=${LABEL#factory:}" >> "$GITHUB_OUTPUT"
             echo "issue=$ISSUE_NUM" >> "$GITHUB_OUTPUT"
           fi
+          stage=$(grep '^name=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2)
+          # Docker (accepted risk, see docs/factory.md) only for the implement stage, never alongside the web-reading Researcher.
+          if [ "$stage" = implement ]; then
+            tools="$tools,Bash(docker:*),Bash(scripts/ci/bootstrap.sh:*),Bash(./scripts/ci/bootstrap.sh:*),Bash(scripts/ci/smoke.sh:*),Bash(./scripts/ci/smoke.sh:*),Bash(scripts/pki-bootstrap.sh:*),Bash(./scripts/pki-bootstrap.sh:*)"
+          fi
+          echo "tools=$tools" >> "$GITHUB_OUTPUT"
         env:
           EVENT: ${{ github.event_name }}
           STAGE: ${{ inputs.stage }}
@@ -64,4 +71,4 @@ jobs:
           prompt: /${{ steps.stage.outputs.name }} ${{ steps.stage.outputs.issue }}
           claude_args: >-
             --max-turns 60
-            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(git:*),Bash(gh issue:*),Bash(gh label:*),Bash(gh pr:*),Bash(docker compose config:*),Bash(yamllint:*),Bash(shellcheck:*),WebFetch,WebSearch"
+            --allowedTools "${{ steps.stage.outputs.tools }}"
