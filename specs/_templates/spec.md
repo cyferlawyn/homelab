@@ -1,5 +1,5 @@
 # Spec NNN: <title>
-Status: Draft | Approved   ·   Issue: #<n>
+Status: Draft | Approved   ·   Issue: #<n>   ·   Needs research: yes | no
 
 ## Problem / Motivation
 ## User stories

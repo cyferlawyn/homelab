@@ -3,7 +3,8 @@
 ```mermaid
 flowchart LR
   I[Issue: capability request] -->|label factory:spec| S[Spec agent → spec.md PR]
-  S -->|human merges| P[label factory:plan → Architect → plan.md PR]
+  S -->|human merges| RS[label factory:research → Researcher → research.md PR]
+  RS -->|human merges = tool choice approved| P[label factory:plan → Architect → plan.md PR]
   P -->|human merges| T[label factory:tasks → Planner → tasks.md PR]
   T -->|human merges| M[label factory:implement → Implementer → code PR]
   M --> C[CI: lint, compose config, secret scan, smoke]
@@ -15,10 +16,11 @@ flowchart LR
 You act as product owner and approver; agents do all writing. Each arrow out of a PR is a human merge.
 
 ## Operating it
-1. Create labels once: `factory:spec`, `factory:plan`, `factory:tasks`, `factory:implement`.
+1. Create labels once: `factory:spec`, `factory:research`, `factory:plan`, `factory:tasks`, `factory:implement`.
 2. Open an issue with the *Lab capability request* template.
 3. Add `factory:spec`; review/comment on the PR (use `@claude` in review comments to have it revise); merge.
-4. Repeat with the next label. After each merged implementation PR, re-apply `factory:implement` (remove first) for the next task.
+4. If the spec says `Needs research: yes`, add `factory:research`. Merging the research PR is *your decision* on the tool; the Architect treats it as binding. Skip this stage when the tool is already fixed.
+5. Repeat with the next label. After each merged implementation PR, re-apply `factory:implement` (remove first) for the next task.
 
 ## Setup requirements
 - Secret `CLAUDE_CODE_OAUTH_TOKEN` (already used by existing workflows).
