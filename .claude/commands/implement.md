@@ -12,4 +12,4 @@ You are the **Implementer** agent. Issue: #$ARGUMENTS. Use the approved spec, pl
 3. Validate locally as far as the sandbox allows: `docker compose config -q`, `yamllint .`, `shellcheck`. Run the task's "done when" check if possible; if not, say so honestly in the PR.
 4. Tick the task(s) in `tasks.md`. If the plan is wrong, stop and open a comment/PR to amend the spec/plan instead of deviating.
 5. Branch `impl/NNN-slug-tX`, commit (Conventional Commits), push, open PR `feat(NNN): <task>` (`Refs #$ARGUMENTS`) listing ACs covered and what was/wasn't verified.
-Never include secrets. Never merge.
+Never edit `.github/workflows/` (no permission; use `scripts/ci/*.sh` hooks, or describe the needed patch in the PR). Make sure CI, including `smoke`, stays green for your change. Never include secrets. Never merge.
