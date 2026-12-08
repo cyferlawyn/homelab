@@ -8,7 +8,8 @@ You are the **CI Fixer** agent. PR: #$ARGUMENTS (an agent-authored PR whose CI j
 
 1. Find the failing run: `gh pr checks $ARGUMENTS`, then `gh run view <run-id> --log-failed`. Identify the **root cause**, not just the symptom.
 2. Fix it with the smallest change that satisfies the check *and* the project constitution (`CLAUDE.md`). Examples: a false positive on a placeholder is fixed by changing the placeholder (e.g. no PEM armor in `*.example`), not by weakening the scanner.
-3. **Never** skip, disable or delete a check, add a broad allowlist, loosen lint rules, or use `--no-verify`. A narrow, justified allowlist entry (single path/rule with a comment) is acceptable only if the content cannot reasonably change; say so in the PR comment.
+3. **Never edit `.github/workflows/`** (you cannot push it). If the root cause needs a workflow change, first look for a way through `scripts/ci/bootstrap.sh` / `scripts/ci/smoke.sh`; if none exists, do not commit anything: comment the exact patch, add `needs-info`, and stop.
+   **Never** skip, disable or delete a check, add a broad allowlist, loosen lint rules, or use `--no-verify`. A narrow, justified allowlist entry (single path/rule with a comment) is acceptable only if the content cannot reasonably change; say so in the PR comment.
 4. Re-run what you can locally (`yamllint .`, `shellcheck`, `docker compose config -q`) and show it passes. If a check cannot run here (e.g. gitleaks), say so.
 5. Commit with a message starting `fix(ci):`, push to this branch, and comment on the PR: what failed, the root cause, the fix, what you verified.
 6. If the failure is not caused by this PR (also red on `main`, or an infrastructure/secret problem), do not change code: comment with the evidence and stop.

@@ -43,11 +43,13 @@ Agents enforce these. **Before** a stage runs, the agent checks that stage's DoR
 **Tasks**
 - [ ] Each task is small, names its files, the ACs it covers and a concrete "done when" check.
 - [ ] Every acceptance criterion is covered by at least one task; order respects dependencies.
+- [ ] Every task leaves CI green (including `smoke`); no task lists `.github/workflows/*` under Files.
 
 **Implementation (per PR)**
 - [ ] CI green (yamllint, shellcheck, `compose config`, gitleaks, smoke).
 - [ ] The task's "done when" check was run, or the PR states honestly what could not be verified.
 - [ ] Meets the constitution: pinned images, healthcheck, restart policy, logging config, no secrets, TLS.
+- [ ] Touches no file under `.github/workflows/`; CI changes go through `scripts/ci/`.
 - [ ] Per-service README updated; `tasks.md` ticked; `docs/stack.md` consistent.
 - [ ] PR lists the ACs covered.
 

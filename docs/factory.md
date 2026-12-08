@@ -22,6 +22,9 @@ See [definition-of-ready-done.md](definition-of-ready-done.md). Each stage check
 ## Self-healing CI
 `factory-fix-ci.yml` runs when CI fails on a PR opened by a factory agent (branches `spec/`, `research/`, `plan/`, `tasks/`, `impl/`). The CI Fixer (`/fix-ci`) diagnoses the root cause, pushes a `fix(ci):` commit, and comments. After 2 attempts it stops, labels the PR `needs-info` and leaves it to a human. It must never disable checks or add broad allowlists. Caveats: `workflow_run` workflows only take effect once merged to `main`; the fixer cannot run gitleaks locally, so secret-scan fixes are verified by the next CI run.
 
+## Workflow files are human-owned
+The agents' GitHub App cannot push `.github/workflows/**` (GitHub refuses it without `workflows` permission). Keep it that way: an agent that could edit the pipeline could weaken its own checks. CI behaviour that agents need to change lives in `scripts/ci/bootstrap.sh` and `scripts/ci/smoke.sh`, which the generic `smoke` job runs when present.
+
 ## Operating it
 1. Create labels once: `factory:spec`, `factory:research`, `factory:plan`, `factory:tasks`, `factory:implement`, plus `needs-info`.
 2. Open an issue with the *Lab capability request* template.
