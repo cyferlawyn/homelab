@@ -15,8 +15,11 @@ flowchart LR
 
 You act as product owner and approver; agents do all writing. Each arrow out of a PR is a human merge.
 
+## Quality gates
+See [definition-of-ready-done.md](definition-of-ready-done.md). Each stage checks its Definition of Ready first (failing issues get `needs-info` and a checklist of gaps instead of a PR) and each PR carries a Definition of Done checklist.
+
 ## Operating it
-1. Create labels once: `factory:spec`, `factory:research`, `factory:plan`, `factory:tasks`, `factory:implement`.
+1. Create labels once: `factory:spec`, `factory:research`, `factory:plan`, `factory:tasks`, `factory:implement`, plus `needs-info`.
 2. Open an issue with the *Lab capability request* template.
 3. Add `factory:spec`; review/comment on the PR (use `@claude` in review comments to have it revise); merge.
 4. If the spec says `Needs research: yes`, add `factory:research`. Merging the research PR is *your decision* on the tool; the Architect treats it as binding. Skip this stage when the tool is already fixed.
