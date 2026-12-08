@@ -25,6 +25,9 @@ See [definition-of-ready-done.md](definition-of-ready-done.md). Each stage check
 ## Workflow files are human-owned
 The agents' GitHub App cannot push `.github/workflows/**` (GitHub refuses it without `workflows` permission). Keep it that way: an agent that could edit the pipeline could weaken its own checks. CI behaviour that agents need to change lives in `scripts/ci/bootstrap.sh` and `scripts/ci/smoke.sh`, which the generic `smoke` job runs when present.
 
+## Docker access for agents (accepted risk)
+Only the Implementer stage (`factory.yml`) and the CI Fixer (`factory-fix-ci.yml`) may run `docker` (any subcommand) plus the bootstrap/smoke scripts, so they can reproduce failures and verify changes before opening a PR instead of discovering them in CI. The cost: an agent that can run containers can run arbitrary code on the runner, whose environment holds the Claude OAuth token and a write-scoped repo token. Mitigations: ephemeral runner, every PR needs a human merge, agents cannot edit workflows, and the prompts forbid privileged containers, socket/host mounts and credential passing (soft rules, not enforcement). If this ever feels too loose, narrow `--allowedTools` in `factory.yml` / `factory-fix-ci.yml` to the two `scripts/ci/*.sh` hooks and `docker compose logs`.
+
 ## Operating it
 1. Create labels once: `factory:spec`, `factory:research`, `factory:plan`, `factory:tasks`, `factory:implement`, plus `needs-info`.
 2. Open an issue with the *Lab capability request* template.
