@@ -38,7 +38,7 @@ Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P]
   - Depends on: T5
   - Done when: `scripts/pki-smoke.sh` passes locally and in the CI `smoke` job (via `scripts/ci/smoke.sh`), asserting leaf 30d / intermediate 5y / root 10y, the `Internal=true` network, failed egress from `step-ca`, persistence across `down/up`, and no non-example key/password files; `shellcheck` clean.
 
-- [ ] T7 Root key absence check [P]
+- [x] T7 Root key absence check [P]
   - Files: `scripts/pki-check-root-key-absent.sh`, call from `scripts/pki-smoke.sh`
   - Covers: AC-7
   - Depends on: T6
