@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Spec 001 smoke checks (AC-1,2,3,4,6,9,10,11). Expects the stack to be up and healthy
+# Spec 001 smoke checks (AC-1,2,3,4,6,7,9,10,11). Expects the stack to be up and healthy
 # (`docker compose up -d --wait`) after scripts/pki-bootstrap.sh.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -69,6 +69,10 @@ docker exec step-ca wget -q -T 3 -O /dev/null https://example.com >/dev/null 2>&
 if [ "$rc" -ne 0 ] && [ "$rc" -ne 126 ] && [ "$rc" -ne 127 ]; then
   ok "AC-6 step-ca egress blocked"
 else bad "AC-6 egress test inconclusive or open (rc=$rc)"; fi
+
+# AC-7: root key absent from the CA host, and the check detects a planted key
+if bash scripts/pki-check-root-key-absent.sh; then ok "AC-7 root key absent"; else bad "AC-7 root key present"; fi
+if bash scripts/pki-check-root-key-absent.sh --self-test; then ok "AC-7 negative test detects planted key"; else bad "AC-7 negative test"; fi
 
 # AC-9: no key/password files tracked other than examples
 if git ls-files | grep -Ei '\.key$|password|_key$' | grep -v '\.example$' | grep .; then
