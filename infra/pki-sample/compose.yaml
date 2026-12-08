@@ -1,0 +1,59 @@
+# Spec 001 / T5: sample ACME client + HTTPS server (reference pattern for later services).
+# Requires infra/step-ca (included from the top-level compose.yaml) and `scripts/pki-bootstrap.sh`.
+services:
+  pki-sample:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    container_name: pki-sample
+    depends_on:
+      step-ca:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    # The caddy binary carries the NET_BIND_SERVICE file capability (needed to exec) and
+    # http-01 validation requires listening on :80 / :443 inside the container.
+    cap_add: [NET_BIND_SERVICE]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 100
+    environment:
+      CA_HOSTNAME: ${CA_HOSTNAME:-ca.lab.internal}
+      SAMPLE_HOSTNAME: ${SAMPLE_HOSTNAME:-sample.lab.internal}
+    tmpfs:
+      - /config
+      - /tmp
+    volumes:
+      - pki-sample-data:/data
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../../pki/certs:/pki:ro
+    ports:
+      - "127.0.0.1:8443:443"
+    networks:
+      lab-pki:
+        aliases:
+          - ${SAMPLE_HOSTNAME:-sample.lab.internal}
+      lab-edge: {}
+    # Healthy only once Caddy has obtained a certificate from the lab CA.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2019/config/ && find /data/caddy/certificates -name '*.crt' | grep -q ."]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  pki-sample-data:
+
+networks:
+  # Same definition as infra/step-ca (Compose requires each included file to be self-contained).
+  lab-pki:
+    name: lab-pki
+    internal: true
+  lab-edge:
+    name: lab-edge

@@ -26,7 +26,7 @@ Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P]
   - Depends on: T3
   - Done when: `docker compose up -d --wait` reports `step-ca` healthy; pinned tag+digest, restart, logging, healthcheck, resource limits, hardening and `lab-pki` (`internal: true`) present in `docker compose config`; `down && up -d --wait` keeps the same root fingerprint.
 
-- [ ] T5 Sample ACME client service
+- [x] T5 Sample ACME client service
   - Files: `infra/pki-sample/{compose.yaml,Caddyfile,README.md}`, `compose.yaml` (include), `lab-edge` network
   - Covers: AC-2, AC-3, AC-11
   - Depends on: T4

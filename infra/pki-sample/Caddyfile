@@ -1,0 +1,16 @@
+# Spec 001 / T5: Caddy used purely as an ACME *client* against the lab CA.
+{
+	# Admin API stays on localhost; the healthcheck uses it.
+	admin 127.0.0.1:2019
+}
+
+{$SAMPLE_HOSTNAME} {
+	tls {
+		issuer acme {
+			dir https://{$CA_HOSTNAME}:9000/acme/acme/directory
+			trusted_roots /pki/root_ca.crt
+		}
+	}
+	header Content-Type text/plain
+	respond "lab sample service: certificate issued by the lab CA\n" 200
+}
