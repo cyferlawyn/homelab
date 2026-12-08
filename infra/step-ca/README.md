@@ -12,6 +12,7 @@ Spec: [001](../../specs/001-internal-ca/spec.md) · Plan: [plan.md](../../specs/
 - Persistence: the `step-ca-db` volume holds the issuance database. The root key is never in a volume.
 - Hardening: read-only root FS, `cap_drop: ALL` plus `NET_BIND_SERVICE` (the image's `step-ca` binary needs that file capability to exec), `no-new-privileges`, 256 MiB memory limit, pids limit.
 - Healthcheck: `step ca health` against `localhost:9000` using the lab root certificate.
+- `step-ca-init`: one-shot container (same image, runs as root with only `CHOWN`, no network) that makes the fresh `step-ca-db` volume writable for the `step` user, then exits. `step-ca` waits for it.
 - Restart `unless-stopped`; logs use `json-file` (10 MiB x 3).
 
 ## Bootstrap
