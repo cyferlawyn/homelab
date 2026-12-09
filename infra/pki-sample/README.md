@@ -33,7 +33,7 @@ Join `lab-pki`, add a network alias for the service name, point an ACME client a
 
 - It **destroys local state**: tears the stack down with its volumes and regenerates the PKI with `LEAF_LIFETIME=6m`. It refuses to run unless `CI=true` or `CONFIRM_RENEWAL_TEST=1` is set.
 - It layers the test-only override `compose.renewal-test.yaml`, which mounts `Caddyfile.renewal-test` (same as `Caddyfile` plus `renew_interval 20s`). Caddy's default check interval (10m) is longer than the 6m lifetime. The normal stack is unchanged.
-- It passes when the leaf lifetime matches the setting (AC-4) and a new leaf with a different serial is served before the first one expires and still validates against the lab root (AC-5). The lifetime reads about 60s above the configured value; this is the observed result of the PKI setup, not a failure.
+- It passes when the leaf lifetime matches the setting (AC-4) and a new leaf with a different serial is served before the first one expires and still validates against the lab root (AC-5). In the nightly run the measured lifetime was 420s for a 6m setting (an extra 60s, probably backdating or clock-skew allowance; not yet confirmed).
 
 ```sh
 CONFIRM_RENEWAL_TEST=1 ./scripts/pki-test-renewal.sh
