@@ -71,7 +71,7 @@ scripts/pki-issue-manual.sh appliance.lab.internal [extra-san ...]
 
 Clients must trust the **root** certificate (`root_ca.crt`); it is public. Never distribute the intermediate key or the root key.
 
-Lab names such as `ca.lab.internal` resolve through the local DNS service; see [`infra/coredns/README.md`](../coredns/README.md) for client and router setup.
+Lab names such as `ca.lab.internal` resolve through the local DNS service; see [`infra/coredns/README.md`](../coredns/README.md) for client and router setup. Services are published as `https://<name>.lab.internal` through the ingress, see [`infra/ingress/README.md`](../ingress/README.md).
 
 ### Export the root certificate
 

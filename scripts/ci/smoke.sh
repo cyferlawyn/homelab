@@ -56,6 +56,14 @@ if [ -x scripts/dns-smoke.sh ]; then
   fi
 fi
 
+# Spec 003 AC-14: ingress docs headings and links.
+if [ -x scripts/ingress-docs-check.sh ]; then
+  if ! ./scripts/ingress-docs-check.sh; then
+    dump
+    exit 1
+  fi
+fi
+
 # Spec 003 AC-9, AC-13: compose, bind-address and Caddyfile checks.
 if [ -x scripts/ingress-compose-check.sh ]; then
   if ! ./scripts/ingress-compose-check.sh; then

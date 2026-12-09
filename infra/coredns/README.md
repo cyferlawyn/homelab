@@ -7,6 +7,8 @@ An `acl` rule refuses clients outside loopback and `DNS_ALLOWED_CIDR`. It is not
 `lab-pki`; Docker's embedded DNS is unchanged. Healthcheck: `nslookup ca.lab.internal 127.0.0.1`;
 logs: `docker compose logs coredns` (json-file, rotated); metrics: `127.0.0.1:9153`.
 
+Names served over HTTPS through the lab ingress are documented in [`infra/ingress/README.md`](../ingress/README.md).
+
 ## Bootstrap
 1. `cp .env.example .env`; set `LAB_HOST_IPV4`, `DNS_BIND_ADDR` (the LAN IP), `DNS_ALLOWED_CIDR`
    (the LAN subnet; loopback is always allowed).
