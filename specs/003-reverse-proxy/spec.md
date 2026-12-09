@@ -1,5 +1,5 @@
 # Spec 003: Reverse proxy and TLS ingress for lab services
-Status: Draft (clarifications resolved, ready for review)   ·   Issue: #39   ·   Needs research: yes
+Status: Approved   ·   Issue: #39   ·   Needs research: yes
 
 ## Problem / Motivation
 Each lab web service would otherwise handle its own certificates and publish its own host port, so users must remember ports and every service repeats the ACME client setup from spec 001. The lab needs a single TLS entry point: every web service is reachable as `<name>.lab.internal` over HTTPS on the standard port, with a certificate from the lab CA (spec 001), using names resolved by the lab DNS (spec 002). It is the base for dashboards, the identity provider and SSO, and it must be able to delegate authentication to an external provider in a later capability. Access stays LAN-only and works offline.
