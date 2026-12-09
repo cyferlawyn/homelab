@@ -52,7 +52,7 @@ jobs:
           stage=$(grep '^name=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2)
           # Docker (accepted risk, see docs/factory.md) only for the implement stage, never alongside the web-reading Researcher.
           if [ "$stage" = implement ]; then
-            tools="$tools,Bash(docker:*),Bash(scripts/ci/bootstrap.sh:*),Bash(./scripts/ci/bootstrap.sh:*),Bash(scripts/ci/smoke.sh:*),Bash(./scripts/ci/smoke.sh:*),Bash(scripts/pki-bootstrap.sh:*),Bash(./scripts/pki-bootstrap.sh:*)"
+            tools="$tools,Bash(docker:*),Bash(chmod:*),Bash(bash scripts/:*),Bash(scripts/ci/bootstrap.sh:*),Bash(./scripts/ci/bootstrap.sh:*),Bash(scripts/ci/smoke.sh:*),Bash(./scripts/ci/smoke.sh:*),Bash(scripts/pki-bootstrap.sh:*),Bash(./scripts/pki-bootstrap.sh:*)"
           fi
           echo "tools=$tools" >> "$GITHUB_OUTPUT"
         env:
