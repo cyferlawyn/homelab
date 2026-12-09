@@ -1,5 +1,5 @@
 # Research 004: Metrics collection and alerting
-Spec: ./spec.md   ·   Date: 2026-12-09   ·   Status: Proposed
+Spec: ./spec.md   ·   Date: 2026-12-09   ·   Status: Accepted
 
 All web facts were accessed on **2026-12-09**. `unverified` = not confirmed from a source I could read.
 
@@ -109,4 +109,4 @@ B is a credible second, but not close enough to call a tie on current evidence.
 2. **NFR-3 exception accepted** if cAdvisor cannot run unprivileged. The plan must first test minimal read-only mounts, and any exception must be narrowly scoped and documented (AC-17).
 3. **Prometheus UI sits behind the spec 003 reverse proxy**, not on its own `*.lab.internal` name. The plan must depend on spec 003 and must not publish the Prometheus port directly on the host.
 
-Status: Proposed, open questions resolved; ready for review.
+Status: Accepted, open questions resolved.
