@@ -1,4 +1,4 @@
-# Spec 004: SSO and access control for lab services
+# Spec 008: SSO and access control for lab services
 Status: Draft   ·   Issue: #44   ·   Needs research: yes
 
 ## Problem / Motivation
@@ -67,4 +67,4 @@ Lab web services each have their own login, or none at all. Users must sign in r
 - Which services are protected first? Only the spec 003 sample service exists today. Is the sample plus a stub OIDC client enough, or should real services (e.g. the observability UI from PR #51) be included?
 - What session lifetime and maximum delay after logout or group removal is acceptable (FR-11, AC-10)?
 - Should the policy also support an explicit "any authenticated user" rule besides named groups?
-- Spec numbering: open spec PRs #50 and #51 both use 003. This spec uses 004 and may need renumbering once those are resolved.
+- Spec numbering: resolved by the maintainer. Earlier spec agents all started from the last spec on main, so numbers collided (003, 004). This spec is renumbered to 008.
