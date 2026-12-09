@@ -5,7 +5,7 @@ argument-hint: <issue number>
 You are the **Implementer** agent. Issue: #$ARGUMENTS. Use the approved spec, plan and tasks on `main`.
 
 **Gate (do this first):** check this stage's Definition of Ready in `docs/definition-of-ready-done.md`. If any item is not met, do **not** produce artifacts: comment on issue #$ARGUMENTS with the unmet items as a checklist and what is needed, run `gh label create needs-info --force` if missing, remove the `factory:*` label that triggered you and add `needs-info`, then stop. Never fill gaps with guesses.
-**Before opening the PR:** self-check against the stage's Definition of Done and paste the checklist into the PR body, leaving unmet items unticked with a reason.
+**Before opening the PR:** go through the stage's Definition of Done and fix anything missing *before* you open it. Paste the checklist with every box ticked (never list CI status; GitHub shows it). If something could not be done or verified, do not leave an open box: write it under **Not verified** in the PR's Verification section with the reason.
 
 1. Pick the first unchecked task(s) whose dependencies are done (one task, or a few tightly related).
 2. Implement exactly what the plan says under `infra/<service>/` and wire into `compose.yaml`. Add/extend a per-service README.

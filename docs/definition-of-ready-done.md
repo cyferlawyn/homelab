@@ -21,6 +21,8 @@ Agents enforce these. **Before** a stage runs, the agent checks that stage's DoR
 | `factory:implement` | `tasks.md` is on `main` and at least one unchecked task has all its dependencies done. |
 
 ## DoD per stage (the PR must satisfy)
+**Rule for this list:** an item is only a checkbox if the agent can verify it *when it opens the PR*. Anything GitHub already shows (CI status, mergeability, review state) is never a checkbox. Agents paste the checklist with **every box ticked**; anything they could not do or verify is written under *Not verified* in the PR's Verification section with the reason, never left as an open box.
+
 **Spec**
 - [ ] Template complete; Status set; links the issue.
 - [ ] Requirements are testable; every acceptance criterion says how it can be checked.
@@ -43,15 +45,14 @@ Agents enforce these. **Before** a stage runs, the agent checks that stage's DoR
 **Tasks**
 - [ ] Each task is small, names its files, the ACs it covers and a concrete "done when" check.
 - [ ] Every acceptance criterion is covered by at least one task; order respects dependencies.
-- [ ] Every task leaves CI green (including `smoke`); no task lists `.github/workflows/*` under Files.
+- [ ] Any task that adds a service or changes CI behaviour includes its `scripts/ci/` hook change; no task lists `.github/workflows/*` under Files.
 
 **Implementation (per PR)**
-- [ ] CI green (yamllint, shellcheck, `compose config`, gitleaks, smoke).
-- [ ] The task's "done when" check was run, or the PR states honestly what could not be verified.
 - [ ] Meets the constitution: pinned images, healthcheck, restart policy, logging config, no secrets, TLS.
 - [ ] Touches no file under `.github/workflows/`; CI changes go through `scripts/ci/`.
 - [ ] Per-service README updated; `tasks.md` ticked; `docs/stack.md` consistent.
 - [ ] PR lists the ACs covered.
+- Not a checkbox, but required: the PR's **Verification** section lists the commands run for the task's "done when" check and their results, and a **Not verified** list for anything that could not be run, with the reason. CI results are not repeated there; GitHub shows them.
 
 ## DoD – the whole capability
 - [ ] All tasks ticked and merged.
