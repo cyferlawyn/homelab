@@ -1,4 +1,4 @@
-# Spec 005: Identity provider (OIDC) for lab users and services
+# Spec 007: Identity provider (OIDC) for lab users and services
 Status: Draft   ·   Issue: #43   ·   Needs research: yes
 
 ## Problem / Motivation
@@ -50,7 +50,6 @@ Lab services each keep their own local accounts, so there is no single place to 
 - Migrating existing services onto the identity provider.
 
 ## NEEDS CLARIFICATION
-- Spec numbering: open PRs #50 and #51 both use 003. This spec uses 005 to avoid a clash; renumber on merge if preferred.
 - Dependency state: #39 (proxy) is only a spec in flight (PR #50) and #24 (DNS) has spec and research but no implementation yet. Should AC-1/AC-2 be verified in CI against those components, or against a stand-in until they land? (Affects planning order, not scope.)
 - Second factor: TOTP only, WebAuthn only, or either? Admins only, as the issue says, or all users?
 - Break-glass secret: what form is acceptable (recovery admin credential, one-time recovery token), and where does the operator keep it outside git?
