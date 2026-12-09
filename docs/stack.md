@@ -11,3 +11,10 @@ Living list of components chosen for the lab. The Architect updates it in each p
 | curl (`curlimages/curl`) | Throw-away CI test client (`curl --cacert`) | to be pinned in plan 003 T6 | [003](../specs/003-reverse-proxy/spec.md) | Tag/digest looked up at implementation; not a compose service |
 | CoreDNS (`coredns/coredns`) | LAN DNS: authoritative `lab.internal`, optional forwarding | 1.15.0 | [002](../specs/002-local-dns/spec.md) | Digest-pinned in plan; local image on busybox for the healthcheck; ADR [0002](adr/0002-local-dns-coredns.md) |
 | BusyBox (`busybox`) | Shell/`nslookup` base of the CoreDNS image and CI test clients | 1.37.0 | [002](../specs/002-local-dns/spec.md) | Pinned by digest in plan |
+| Prometheus (`quay.io/prometheus/prometheus`) | Metrics store, scraping, rule evaluation | v3.16.0 | [004](../specs/004-metrics-alerting/spec.md) | Digest set in plan 004 T1; ADR [0004](adr/0004-metrics-prometheus-alertmanager.md); retention `METRICS_RETENTION_DAYS` |
+| Alertmanager (`quay.io/prometheus/alertmanager`) | Alert routing and dedup | v0.35.1 | [004](../specs/004-metrics-alerting/spec.md) | Digest set in plan 004 T1; emails to Mailpit |
+| node_exporter (`quay.io/prometheus/node-exporter`) | Host metrics | v1.13.1 | [004](../specs/004-metrics-alerting/spec.md) | Digest set in plan 004 T1; host network / read-only `/` (documented exception) |
+| cAdvisor (`ghcr.io/google/cadvisor`) | Per-container metrics | v0.61.1 | [004](../specs/004-metrics-alerting/spec.md) | Digest set in plan 004 T1; read-only Docker socket only if needed (documented exception) |
+| blackbox_exporter (`quay.io/prometheus/blackbox-exporter`) | HTTPS probes, certificate expiry | v0.30.0 | [004](../specs/004-metrics-alerting/spec.md) | Digest set in plan 004 T1 |
+| Mailpit (`axllent/mailpit`) | Local alert receiver and test sink (SMTP, UI, API) | v1.34.1 | [004](../specs/004-metrics-alerting/spec.md) | Digest set in plan 004 T1 |
+| Caddy (`caddy`) as `mon-tls` | ACME client and TLS front for monitoring machine endpoints | 2.11.9-alpine | [004](../specs/004-metrics-alerting/spec.md) | Same digest as the 001/003 pins |
