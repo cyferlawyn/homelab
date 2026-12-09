@@ -1,0 +1,37 @@
+groups:
+  - name: service-down
+    interval: @MON_EVAL_INTERVAL@
+    rules:
+      # Monitoring components themselves are covered by monitoring-self (MonitoringComponentDown).
+      - alert: TargetDown
+        expr: up{job!~"prometheus|alertmanager|mon-tls|node-exporter|telegraf|blackbox|mailpit"} == 0
+        for: @MON_DOWN_FOR@
+        labels:
+          severity: critical
+        annotations:
+          summary: "Target {{ $labels.job }} ({{ $labels.instance }}) is down"
+          description: "Prometheus could not scrape {{ $labels.instance }} (job {{ $labels.job }}) for @MON_DOWN_FOR@."
+
+      - alert: ProbeFailed
+        expr: probe_success == 0
+        for: @MON_DOWN_FOR@
+        labels:
+          severity: critical
+        annotations:
+          summary: "Probe of {{ $labels.instance }} fails"
+          description: "The blackbox probe {{ $labels.job }} of {{ $labels.instance }} has failed for @MON_DOWN_FOR@."
+
+      # Keys on the absence of a `running` series per Compose service, never on the presence of an
+      # `exited` one (Telegraf keeps stale series for a while after a restart). Label names are
+      # confirmed against live data in task T5.
+      - alert: ContainerDown
+        expr: |
+          count by (com_docker_compose_service) (last_over_time(docker_container_status_uptime_ns{com_docker_compose_service!=""}[1d]))
+          unless
+          count by (com_docker_compose_service) (docker_container_status_uptime_ns{container_status="running"})
+        for: @MON_DOWN_FOR@
+        labels:
+          severity: critical
+        annotations:
+          summary: "Container of service {{ $labels.com_docker_compose_service }} is not running"
+          description: "No running container of Compose service {{ $labels.com_docker_compose_service }} for @MON_DOWN_FOR@."
