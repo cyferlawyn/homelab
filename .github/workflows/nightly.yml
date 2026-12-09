@@ -1,0 +1,40 @@
+name: Nightly
+
+# Human-owned wrapper for slow checks (e.g. the certificate renewal test, spec 001 / T8).
+# Agents cannot edit workflows, so what runs here is defined by scripts/ci/nightly.sh,
+# which agents may edit. Runs on a schedule and on demand (Actions -> Nightly -> Run workflow).
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  nightly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare
+        run: |
+          if [ -f .env.example ]; then cp .env.example .env; fi
+          if [ -x scripts/ci/bootstrap.sh ]; then scripts/ci/bootstrap.sh; fi
+
+      - name: Nightly checks
+        run: |
+          if [ -x scripts/ci/nightly.sh ]; then
+            scripts/ci/nightly.sh
+          else
+            echo "No scripts/ci/nightly.sh yet; nothing to run."
+          fi
+
+      - name: Teardown
+        if: always()
+        run: |
+          if [ -f compose.yaml ]; then docker compose down -v || true; fi
