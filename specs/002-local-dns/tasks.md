@@ -8,7 +8,7 @@ Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P]
   - Depends on: none
   - Done when: a throwaway run confirms and records: (1) the exact `acl` rule form that allows `127.0.0.0/8` plus a CIDR list and refuses all others (REFUSED); (2) busybox 1.37.0 `nslookup` exits non-zero on NXDOMAIN/REFUSED; (3) `hosts` reply for `AAAA` on an A-only name (NODATA vs NXDOMAIN); (4) `sysctls: net.ipv4.ip_unprivileged_port_start=0` with `cap_drop: [ALL]` lets uid 65532 bind :53 (else `NET_BIND_SERVICE` fallback); (5) a LAN-IP publish preserves the client source address for `acl`; (6) CoreDNS `LICENSE` is Apache-2.0. Deviations are listed and, if any, sent back as a separate spec/plan PR.
 
-- [ ] T2 Scaffolding: ignores, env example, records and render script
+- [x] T2 Scaffolding: ignores, env example, records and render script
   - Files: `.gitignore` (add `infra/coredns/rendered/`), `.env.example` (add `LAB_HOST_IPV4`, `LAB_HOST_IPV6`, `DNS_BIND_ADDR`, `DNS_ALLOWED_CIDR`, `DNS_UPSTREAM`, `COREFILE`, `DNS_NET_SUBNET` with the plan's defaults), `infra/coredns/records.txt` (`ca.lab.internal`, `sample.lab.internal`), `scripts/dns-render.sh`
   - Covers: AC-10, AC-12 (records live in git)
   - Depends on: T1
