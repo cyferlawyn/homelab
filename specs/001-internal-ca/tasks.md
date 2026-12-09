@@ -50,7 +50,7 @@ Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P]
   - Depends on: T6
   - Done when: with `LEAF_LIFETIME=6m` the leaf serial and notAfter change before the first notAfter with no manual action; the `Nightly` workflow passes when dispatched (Actions → Nightly → Run workflow), via `scripts/ci/nightly.sh`.
 
-- [ ] T9 Intermediate rotation
+- [x] T9 Intermediate rotation
   - Files: `scripts/pki-rotate-intermediate.sh`, `infra/step-ca/README.md` (rotation section), smoke step
   - Covers: AC-12
   - Depends on: T6

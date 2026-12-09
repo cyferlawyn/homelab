@@ -29,6 +29,21 @@ The root key and its password live in `PKI_OFFLINE_DIR` (`root_ca.key`, `root_ca
 
 1. Copy the directory to offline storage (encrypted USB stick or password manager attachment), at least two copies in separate places.
 2. Remove it from this host.
-3. Never mount it into the stack. It is only needed for intermediate rotation (see spec 001, task T9).
+3. Never mount it into the stack. It is only needed for intermediate rotation (see "Intermediate rotation" below).
 
 Losing the root key means a new root and re-trusting all clients.
+
+## Intermediate rotation
+
+Use this when the intermediate key may be compromised or the intermediate nears expiry. There is no CRL/OCSP (spec 001, NFR-7), so rotation plus short-lived leaves is the recovery path. The **root certificate does not change**, so no client needs to re-trust anything.
+
+1. Make the offline directory available on this host (`PKI_OFFLINE_DIR`, containing `root_ca.key` and `root_ca_password`).
+2. Run `scripts/pki-rotate-intermediate.sh`. It:
+   - signs a new intermediate (same subject, new key, `INTERMEDIATE_LIFETIME`) with the root key, mounted read-only into a one-shot container with no network;
+   - archives the old certificate and its (still password-encrypted) key under `pki/archive/<timestamp>/`;
+   - replaces `pki/certs/intermediate_ca.crt` and `pki/secrets/intermediate_ca_key` and recreates `step-ca`.
+3. Remove the offline directory from the host again.
+4. Leaf certificates already issued stay valid until they expire (30 days by default). ACME clients pick up the new intermediate at their next renewal. To switch immediately, clear the client's certificate storage and restart it (for `pki-sample`: `docker compose exec pki-sample sh -c 'rm -rf /data/caddy/certificates' && docker compose restart pki-sample`).
+5. If the old key was compromised, delete `pki/archive/<timestamp>/` once the leaves have been replaced.
+
+`scripts/pki-smoke.sh` runs this rotation and checks that the root fingerprint is unchanged and that a freshly issued leaf validates against the unchanged `root_ca.crt` through the new intermediate (AC-12).
