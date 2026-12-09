@@ -1,5 +1,5 @@
 # Spec 001: Internal CA and certificate issuance for the lab
-Status: Approved   ·   Issue: #3   ·   Needs research: yes
+Status: Implemented   ·   Issue: #3   ·   Needs research: yes
 
 ## Problem / Motivation
 Services in the lab need TLS (constitution rule 4), but per-service self-signed certificates cause browser warnings, inconsistent trust and manual work. The lab needs one certificate authority of its own that issues certificates to other Compose services automatically, works without any public CA or internet access, and is easy for clients to trust. Later capabilities (authentication, reverse proxy, observability) depend on this trust anchor.
