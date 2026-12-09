@@ -7,3 +7,5 @@ Living list of components chosen for the lab. The Architect updates it in each p
 | step-ca (`smallstep/step-ca`) | Internal CA (online intermediate, ACME) | 0.30.2 | [001](../specs/001-internal-ca/spec.md) | Pinned by digest in plan; ADR [0001](adr/0001-internal-ca-step-ca.md); ACME provisioner only |
 | step-cli (`smallstep/step-cli`) | One-shot PKI bootstrap, rotation, manual issuance | 0.31.0 | [001](../specs/001-internal-ca/spec.md) | Not a long-running service |
 | Caddy (`caddy`) | Sample ACME client / HTTPS server | 2.11.9-alpine | [001](../specs/001-internal-ca/spec.md) | Client role only; reusable pattern for later services |
+| CoreDNS (`coredns/coredns`) | LAN DNS: authoritative `lab.internal`, optional forwarding | 1.15.0 | [002](../specs/002-local-dns/spec.md) | Digest-pinned in plan; local image on busybox for the healthcheck; ADR [0002](adr/0002-local-dns-coredns.md) |
+| BusyBox (`busybox`) | Shell/`nslookup` base of the CoreDNS image and CI test clients | 1.37.0 | [002](../specs/002-local-dns/spec.md) | Pinned by digest in plan |
