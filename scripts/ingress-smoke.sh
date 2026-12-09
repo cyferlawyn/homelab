@@ -125,7 +125,8 @@ if ! printf '%s' "$out" | grep -qF "$expected_body"; then ok "AC-8 http://$unkno
 else bad "AC-8 http://$unknown returned the hello body"; fi
 
 # AC-15: requests show up in the logs.
-if docker compose logs --no-color ingress 2>&1 | grep -q "$name"; then ok "AC-15 docker compose logs ingress contains $name"
+ingress_logs=$(docker compose logs --no-color ingress 2>&1 || true)  # not piped into grep -q: SIGPIPE + pipefail made this flaky
+if grep -q "$name" <<<"$ingress_logs"; then ok "AC-15 docker compose logs ingress contains $name"
 else bad "AC-15 no $name entry in the ingress logs"; fi
 
 # Negative test: a wrong CA file must make the verified request fail.
@@ -158,7 +159,16 @@ cleanup_route() {
   rm -rf "$route_dir" "$loop_out"
   ./scripts/ingress-reload.sh >/dev/null 2>&1 || true
 }
-trap 'rm -rf "$wrong"; cleanup_route' EXIT
+offline_files=(-p ingress-offline -f infra/ingress/compose.offline-test.yaml)
+offline_net=ingress-offline-pki
+
+# shellcheck disable=SC2329  # invoked through the EXIT trap below
+cleanup_offline() {
+  docker compose "${offline_files[@]}" down -v >/dev/null 2>&1 || true
+  docker network disconnect "$offline_net" step-ca >/dev/null 2>&1 || true
+  docker network rm "$offline_net" >/dev/null 2>&1 || true
+}
+trap 'rm -rf "$wrong"; cleanup_route; cleanup_offline' EXIT
 
 # snapshot: "<name> <id> <startedAt>" for every container of the project.
 snapshot() {
@@ -244,5 +254,44 @@ if [ "$body" = "$expected_body" ]; then ok "AC-11 https://$name still returns 20
 else bad "AC-11 https://$name: '${body}'"; fi
 if [ -z "$(docker port hello 2>/dev/null)" ]; then ok "AC-11 the auth stub exposes no host port (docker port hello is empty)"
 else bad "AC-11 hello publishes a host port"; fi
+
+# AC-10 / NFR-6: no internet needed. A throw-away ingress whose networks are all internal (no egress)
+# gets a certificate from step-ca and serves the sample backend to a client on an internal network.
+# (Production publishing needs a non-internal network, so this is the equivalent check.)
+off_name=offline.lab.internal
+docker network create --internal "$offline_net" >/dev/null
+docker network connect --alias ca.lab.internal "$offline_net" step-ca
+if docker compose "${offline_files[@]}" up -d --wait --wait-timeout 180 >/dev/null 2>&1; then
+  ok "AC-10 offline ingress and backend healthy (certificate obtained from step-ca)"
+else
+  bad "AC-10 offline stack did not become healthy: $(docker compose "${offline_files[@]}" logs --no-color --tail=20 2>&1 | tr '\n' ' ')"
+fi
+
+# No attached network may have egress: every network of the offline ingress is internal.
+egress=""
+for n in $(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' ingress-offline 2>/dev/null); do
+  [ "$(docker network inspect -f '{{.Internal}}' "$n")" = true ] || egress="$egress $n"
+done
+if [ -z "$egress" ]; then ok "AC-10 every network of the offline ingress is internal (no egress)"
+else bad "AC-10 offline ingress has networks with egress:$egress"; fi
+
+# The certificate on the offline ingress was issued by step-ca, not by Caddy's local CA.
+# Client on the internal edge network, verification with the lab root only (no -k); the name resolves
+# via the network alias of the throw-away edge network. -v prints the certificate's issuer.
+off_all=$(docker run --rm --network ingress-offline-edge --read-only --cap-drop ALL \
+  --security-opt no-new-privileges:true --memory 64m -v "$root:/ca/root_ca.crt:ro" "$client_image" \
+  --cacert /ca/root_ca.crt -sSv --fail --max-time 20 "https://$off_name/" 2>&1 || true)
+off_body=$(printf '%s\n' "$off_all" | tail -n 1)
+off_issuer=$(printf '%s\n' "$off_all" | sed -n 's/^\* *issuer: *//p' | head -n 1)
+if [ "$off_body" = "$expected_body" ]; then ok "AC-10 https://$off_name -> 200 with --cacert on an internal-only network"
+else bad "AC-10 https://$off_name: '${off_all}'"; fi
+if [ -n "$off_issuer" ] && ! printf '%s' "$off_issuer" | grep -qi 'caddy'; then
+  ok "AC-10 offline certificate issued by the lab CA ($off_issuer)"
+else bad "AC-10 offline certificate issuer: '${off_issuer}'"; fi
+
+cleanup_offline
+if [ -z "$(docker ps -aq --filter name='^/(ingress-offline|hello-offline)$')" ] && ! docker network inspect "$offline_net" >/dev/null 2>&1; then
+  ok "AC-10 throw-away containers and networks removed"
+else bad "AC-10 offline leftovers remain"; fi
 
 exit "$fail"
