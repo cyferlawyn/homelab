@@ -52,7 +52,7 @@ Note: the spec's `sample.lab.internal` in the ACs is served as `hello.lab.intern
   - Depends on: T4
   - Done when: the smoke step brings the override up (throw-away project), a client on the internal network reaches the sample route and gets 200 with `--cacert`, and the ingress has a certificate issued by step-ca with no egress network attached; throw-away containers and networks are removed afterwards; `yamllint` clean.
 
-- [ ] T9 Automatic renewal test (nightly) [P]
+- [x] T9 Automatic renewal test (nightly) [P]
   - Files: `scripts/ingress-test-renewal.sh`, `scripts/ci/nightly.sh` (call it)
   - Covers: AC-4, FR-4
   - Depends on: T4

@@ -1,0 +1,16 @@
+# Spec 003 / T9: TEST-ONLY override (see scripts/ingress-test-renewal.sh). Identical to the
+# Caddyfile except that Caddy checks for renewals every 20s; its default (10m) is longer
+# than the 6m leaf lifetime used by the test. Never used by the normal stack.
+{
+	admin 127.0.0.1:2019
+	renew_interval 20s
+	log {
+		output stdout
+	}
+}
+
+http:// {
+	redir https://{host}{uri} permanent
+}
+
+import /etc/caddy/routes.d/*.caddy
