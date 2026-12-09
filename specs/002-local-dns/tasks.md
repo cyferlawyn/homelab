@@ -26,7 +26,7 @@ Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P]
   - Depends on: T3
   - Done when: `scripts/dns-smoke.sh` passes locally and in the CI `smoke` job (via `scripts/ci/smoke.sh`), asserting from a pinned-busybox client container on `lab-dns` (separate from the DNS container) that `ca.lab.internal` and `sample.lab.internal` equal `LAB_HOST_IPV4` (and `AAAA` if set), that a client on `lab-pki` resolves `step-ca` and `pki-sample` to the addresses `docker inspect` reports, and that `scripts/pki-smoke.sh` still passes with `coredns` up; a negative test (an unpinned or `latest` image) makes `dns-compose-check.sh` fail; `shellcheck` clean.
 
-- [ ] T5 Record change without restart, and persistence across down/up [P]
+- [x] T5 Record change without restart, and persistence across down/up [P]
   - Files: `scripts/dns-smoke.sh` (new test steps)
   - Covers: AC-4, AC-12
   - Depends on: T4
