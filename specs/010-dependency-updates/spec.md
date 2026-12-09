@@ -1,4 +1,4 @@
-# Spec 004: Automated image and dependency update proposals
+# Spec 010: Automated image and dependency update proposals
 Status: Draft   ·   Issue: #46   ·   Needs research: yes
 
 ## Problem / Motivation
