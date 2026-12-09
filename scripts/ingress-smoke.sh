@@ -125,7 +125,8 @@ if ! printf '%s' "$out" | grep -qF "$expected_body"; then ok "AC-8 http://$unkno
 else bad "AC-8 http://$unknown returned the hello body"; fi
 
 # AC-15: requests show up in the logs.
-if docker compose logs --no-color ingress 2>&1 | grep -q "$name"; then ok "AC-15 docker compose logs ingress contains $name"
+ingress_logs=$(docker compose logs --no-color ingress 2>&1 || true)  # not piped into grep -q: SIGPIPE + pipefail made this flaky
+if grep -q "$name" <<<"$ingress_logs"; then ok "AC-15 docker compose logs ingress contains $name"
 else bad "AC-15 no $name entry in the ingress logs"; fi
 
 # Negative test: a wrong CA file must make the verified request fail.
