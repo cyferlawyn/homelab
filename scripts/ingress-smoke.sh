@@ -278,10 +278,15 @@ else bad "AC-10 offline ingress has networks with egress:$egress"; fi
 # The certificate on the offline ingress was issued by step-ca, not by Caddy's local CA.
 # Client on the internal edge network, verification with the lab root only (no -k); the name resolves
 # via the network alias of the throw-away edge network. -v prints the certificate's issuer.
-off_all=$(docker run --rm --network ingress-offline-edge --read-only --cap-drop ALL \
-  --security-opt no-new-privileges:true --memory 64m -v "$root:/ca/root_ca.crt:ro" "$client_image" \
-  --cacert /ca/root_ca.crt -sSv --fail --max-time 20 "https://$off_name/" 2>&1 || true)
-off_body=$(printf '%s\n' "$off_all" | tail -n 1)
+off_client() {
+  docker run --rm --network ingress-offline-edge --read-only --cap-drop ALL \
+    --security-opt no-new-privileges:true --memory 64m -v "$root:/ca/root_ca.crt:ro" "$client_image" \
+    --cacert /ca/root_ca.crt --fail --max-time 20 "$@" "https://$off_name/" 2>&1 || true
+}
+# Body and verbose output come from separate requests: the body has no trailing newline, so curl's
+# trailing "* Connection ... left intact" line would otherwise be appended to it.
+off_body=$(off_client -sS)
+off_all=$(off_client -sSv -o /dev/null)
 off_issuer=$(printf '%s\n' "$off_all" | sed -n 's/^\* *issuer: *//p' | head -n 1)
 if [ "$off_body" = "$expected_body" ]; then ok "AC-10 https://$off_name -> 200 with --cacert on an internal-only network"
 else bad "AC-10 https://$off_name: '${off_all}'"; fi
