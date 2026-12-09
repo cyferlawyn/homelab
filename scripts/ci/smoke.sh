@@ -31,3 +31,11 @@ if [ -x scripts/pki-smoke.sh ]; then
     exit 1
   fi
 fi
+
+# Spec 001 AC-8: trust-install docs and root export.
+if [ -x scripts/pki-docs-check.sh ]; then
+  if ! ./scripts/pki-docs-check.sh; then
+    dump
+    exit 1
+  fi
+fi

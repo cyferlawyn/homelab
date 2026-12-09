@@ -62,7 +62,7 @@ Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P]
   - Depends on: T3
   - Done when: `scripts/pki-issue-manual.sh appliance.lab.internal` yields a cert/key and `openssl verify -CAfile pki/certs/root_ca.crt` succeeds; documented.
 
-- [ ] T11 Trust-install documentation and docs check
+- [x] T11 Trust-install documentation and docs check
   - Files: `infra/step-ca/README.md` (root export + sections: Linux, macOS, Windows, iOS, Android, Firefox, Containers), `scripts/pki-docs-check.sh`, CI call
   - Covers: AC-8
   - Depends on: T4
