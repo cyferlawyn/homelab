@@ -47,3 +47,17 @@ Use this when the intermediate key may be compromised or the intermediate nears 
 5. If the old key was compromised, delete `pki/archive/<timestamp>/` once the leaves have been replaced.
 
 `scripts/pki-smoke.sh` runs this rotation and checks that the root fingerprint is unchanged and that a freshly issued leaf validates against the unchanged `root_ca.crt` through the new intermediate (AC-12).
+
+## Manual one-off certificate
+
+For devices that cannot run an ACME client (appliances, printers). There is deliberately no extra provisioner on the CA; the certificate is signed with the intermediate key in a one-shot container without network access.
+
+```sh
+scripts/pki-issue-manual.sh appliance.lab.internal [extra-san ...]
+```
+
+- Output: `pki/manual/<name>/cert.crt` (leaf plus intermediate, the chain to serve) and `cert.key` (unencrypted, keep it secret). Both are git-ignored.
+- Lifetime is `LEAF_LIFETIME` (30 days by default). There is no automatic renewal: delete the directory, re-issue and reinstall before expiry.
+- Check it yourself: `openssl verify -CAfile pki/certs/root_ca.crt -untrusted pki/certs/intermediate_ca.crt pki/manual/<name>/cert.crt`. The script already does this.
+
+`scripts/pki-smoke.sh` issues `appliance.lab.internal` and verifies it against `root_ca.crt` (AC-13).
