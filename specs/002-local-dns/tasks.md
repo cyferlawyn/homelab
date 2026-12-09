@@ -32,7 +32,7 @@ Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P]
   - Depends on: T4
   - Done when: the smoke step records container IDs and `StartedAt` of all services, appends `probe.lab.internal` to `records.txt`, runs `scripts/dns-render.sh`, sees the name resolve within 15 s, and asserts IDs/start times are unchanged; then `docker compose up -d coredns` recreates only `coredns`; `records.txt` is restored afterwards (also on failure); after `docker compose down && docker compose up -d --wait` the original names resolve again.
 
-- [ ] T6 Offline resolution check [P]
+- [x] T6 Offline resolution check [P]
   - Files: `scripts/dns-smoke.sh` (new test step)
   - Covers: AC-5
   - Depends on: T4
