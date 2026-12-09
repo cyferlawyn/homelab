@@ -70,3 +70,4 @@ If `docker compose up` fails with "address already in use":
 - **Subnet clash:** change `DNS_NET_SUBNET` (and keep `DNS_ALLOWED_CIDR` consistent).
 - **Update the image:** bump the digest-pinned `FROM` lines in `Dockerfile` and the tag in
   `compose.yaml`, then `docker compose build coredns && docker compose up -d coredns`.
+  Dependabot watches `/infra/coredns` (the `docker` ecosystem for the digest-pinned `FROM` lines, `docker-compose` for the tag) and opens update PRs.

@@ -56,13 +56,13 @@ Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P]
   - Depends on: T4 (T7 and T8 for their documented outcomes)
   - Done when: `scripts/dns-docs-check.sh` finds the four headings in `infra/coredns/README.md` and the link in `infra/step-ca/README.md`, and exits non-zero in a negative test with a heading removed; a reviewer follows "Port 53 coexistence" on a host with a wildcard `:53` listener, or the PR lists it under Not verified; `shellcheck` clean.
 
-- [ ] T10 Image update watch [P]
+- [x] T10 Image update watch [P]
   - Files: `.github/dependabot.yml` (add an entry for `/infra/coredns`; this is not a workflow file)
   - Covers: NFR-3 (not an acceptance criterion)
   - Depends on: T3
   - Done when: `.github/dependabot.yml` lists `/infra/coredns` and `yamllint` passes; if the digest-pinned `FROM` lines are not covered by the ecosystem, the README states the manual update procedure instead.
 
-- [ ] T11 Capability close-out
+- [x] T11 Capability close-out
   - Files: `docs/stack.md`, `specs/002-local-dns/spec.md` (Status), top-level `README.md`
   - Covers: AC-1 to AC-12 (final verification)
   - Depends on: T4–T9
