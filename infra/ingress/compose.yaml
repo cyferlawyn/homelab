@@ -38,7 +38,7 @@ services:
       lab-backend: {}
     # Healthy only once Caddy has obtained a certificate from the lab CA.
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2019/config/ && find /data/caddy/certificates -name '*.crt' | grep -q ."]
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2019/config/ && find /data/caddy/certificates -name '*.crt' -not -path '*/certificates/local/*' | grep -q ."]
       interval: 10s
       timeout: 5s
       retries: 6

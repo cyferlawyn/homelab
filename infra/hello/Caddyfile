@@ -6,5 +6,5 @@
 
 :8080 {
 	header Content-Type text/plain
-	respond "hello from the lab ingress\n" 200
+	respond "hello from the lab ingress" 200
 }

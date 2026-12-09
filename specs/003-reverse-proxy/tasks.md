@@ -22,7 +22,7 @@ Note: the spec's `sample.lab.internal` in the ACs is served as `hello.lab.intern
   - Depends on: T2
   - Done when: after `scripts/ci/bootstrap.sh`, `docker compose up -d --wait` reports `ingress` and `hello` healthy; `docker compose config` shows the pinned image tag and digest, `restart: unless-stopped`, `json-file` logging with limits, healthcheck, `read_only`, `cap_drop: [ALL]` + `NET_BIND_SERVICE`, `no-new-privileges`, `pids_limit`, `mem_limit`, 80/443 published on `${INGRESS_BIND_ADDR:-127.0.0.1}` only, `ingress-data` volume, networks `lab-pki`, `lab-edge`, `lab-backend` (internal), no ports on `hello`; a pinned-image client run by hand with `curl --cacert pki/certs/root_ca.crt https://hello.lab.internal` returns 200 and `curl -sI http://hello.lab.internal` returns a 3xx to `https://`; `step-ca`, `pki-sample` and `coredns` stay healthy and `scripts/pki-smoke.sh` and `scripts/dns-smoke.sh` still pass; `yamllint` clean. (Adds the first ingress `compose.yaml`, so the bootstrap change ships with it.)
 
-- [ ] T4 Smoke test: TLS, redirect, unknown host, logs, restart, CI wiring
+- [x] T4 Smoke test: TLS, redirect, unknown host, logs, restart, CI wiring
   - Files: `scripts/ingress-smoke.sh` (looks up and pins the `curlimages/curl` tag and digest, recorded in the script header), `scripts/ci/smoke.sh` (call it when present, with `dump` on failure)
   - Covers: AC-1, AC-2, AC-3, AC-5, AC-8, AC-12, AC-15
   - Depends on: T3
