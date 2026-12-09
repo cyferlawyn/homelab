@@ -68,7 +68,7 @@ Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P]
   - Depends on: T4
   - Done when: `scripts/pki-docs-check.sh` finds all seven headings and the documented export command output equals `pki/certs/root_ca.crt`; a reviewer follows one platform manually (noted in the PR).
 
-- [ ] T12 Optional: metrics and advisory watch [P]
+- [x] T12 Optional: metrics and advisory watch [P]
   - Files: `infra/step-ca/ca.json.tmpl`, `infra/step-ca/README.md`, dependency-update config
   - Covers: NFR-4 (not a v1 acceptance criterion)
   - Depends on: T4
