@@ -38,7 +38,7 @@ Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P]
   - Depends on: T4
   - Done when: the smoke step starts a second CoreDNS from the same image and config on a throw-away `--internal` network, a pinned-busybox client on it resolves `ca.lab.internal` and `sample.lab.internal`, and the throw-away containers and network are removed afterwards.
 
-- [ ] T7 Bind address and no-open-resolver checks
+- [x] T7 Bind address and no-open-resolver checks
   - Files: `scripts/dns-smoke.sh` (new test steps), `infra/coredns/conf/Corefile` (ACL adjustments if T1/CI show they are needed)
   - Covers: AC-6
   - Depends on: T4

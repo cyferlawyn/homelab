@@ -192,4 +192,86 @@ if [ -z "$(docker ps -aq --filter "name=$offline_srv")" ] && ! docker network in
   ok "AC-5 throw-away containers and network removed"
 else bad "AC-5 throw-away resources were not removed"; fi
 
+# AC-6: bind address, no open resolver.
+# (1) Published only on DNS_BIND_ADDR, udp and tcp, never a wildcard.
+published=$(docker port coredns 53/udp 2>&1; docker port coredns 53/tcp 2>&1)
+if [ "$(printf '%s\n' "$published" | sort -u)" = "$bind:53" ]; then ok "AC-6 docker port lists only $bind:53 (udp and tcp)"
+else bad "AC-6 docker port for 53 is '$(printf '%s' "$published" | tr '\n' ' ')', want only $bind:53"; fi
+for proto in udp tcp; do
+  flag=${proto:0:1}
+  # Local address is the second-to-last column (the Netid column is omitted with one protocol).
+  listeners=$(ss -H -ln"$flag" 'sport = :53' 2>/dev/null | awk '{print $(NF-1)}' | sort -u || true)
+  if printf '%s\n' "$listeners" | grep -qxF "$bind:53"; then ok "AC-6 ss: $bind:53 is listening ($proto)"
+  else bad "AC-6 ss: nothing listens on $bind:53 ($proto)"; fi
+done
+# A wildcard :53 listener owned by this service would show up in docker port (checked above);
+# other wildcard listeners on the host are not ours to judge, so only report them.
+wild=$( (ss -H -lntu 'sport = :53' 2>/dev/null || true) | awk '$5 ~ /^(0\.0\.0\.0|\*|\[::\]):53$/ {print $1" "$5}')
+if [ -n "$wild" ]; then echo "note: other wildcard :53 listeners on this host (not from coredns): $wild"; fi
+
+# (2) The acl rule refuses clients outside the allowed ranges. A second instance (same image and
+# Corefile) allows only 192.0.2.0/24 and runs on a throw-away network; a client on that network
+# (source in 172.31.55.0/24, no NAT in between) must get REFUSED for a public and a lab name.
+acl_net=lab-dns-acl-test
+acl_srv=coredns-acl-test
+acl_subnet=172.31.55.0/24
+acl_ip=172.31.55.2
+# shellcheck disable=SC2329 # invoked via trap
+cleanup_acl() {
+  docker rm -f "$acl_srv" >/dev/null 2>&1 || true
+  docker network rm "$acl_net" >/dev/null 2>&1 || true
+}
+# shellcheck disable=SC2329 # invoked via trap
+cleanup_all() {
+  cleanup_acl
+  restore_records
+}
+trap cleanup_all EXIT
+cleanup_acl
+if docker network create --subnet "$acl_subnet" "$acl_net" >/dev/null &&
+  docker run -d --name "$acl_srv" --network "$acl_net" --ip "$acl_ip" \
+    --user 65532:65532 --read-only --tmpfs /tmp --cap-drop ALL \
+    --security-opt no-new-privileges:true --sysctl net.ipv4.ip_unprivileged_port_start=0 \
+    --memory 64m --pids-limit 100 \
+    -e COREFILE=Corefile -e "DNS_ALLOWED_CIDR=192.0.2.0/24" -e "DNS_UPSTREAM=1.1.1.1 9.9.9.9" \
+    -v "$PWD/infra/coredns/conf:/etc/coredns:ro" \
+    -v "$PWD/infra/coredns/rendered:/etc/coredns-rendered:ro" \
+    --entrypoint /bin/sh "$coredns_image" -c \
+    'sed -e "s|@DNS_ALLOWED_CIDR@|$DNS_ALLOWED_CIDR|g" -e "s|@DNS_UPSTREAM@|$DNS_UPSTREAM|g" "/etc/coredns/$COREFILE" > /tmp/Corefile && exec /coredns -conf /tmp/Corefile' \
+    >/dev/null; then
+  sleep 3
+  for name in example.com ca.lab.internal; do
+    out=""
+    for _ in $(seq 1 10); do
+      out=$(client "$acl_net" nslookup -type=A "$name" "$acl_ip" 2>&1 || true)
+      printf '%s' "$out" | grep -qi 'refused' && break
+      sleep 1
+    done
+    if printf '%s' "$out" | grep -qi 'refused'; then ok "AC-6 acl: $name REFUSED for a client outside the allowed range"
+    else bad "AC-6 acl: $name was not refused for a client outside the allowed range: $(printf '%s' "$out" | tr '\n' ' ')"; fi
+  done
+  # The allowed side of the same rule: the real instance answers its own lab-dns clients.
+  got=$(answers ca.lab.internal A)
+  if [ "$got" = "$ipv4" ]; then ok "AC-6 a client on lab-dns (inside DNS_ALLOWED_CIDR) is answered"
+  else bad "AC-6 a client on lab-dns got '${got}', want $ipv4"; fi
+else bad "AC-6 could not start the acl test instance"; fi
+cleanup_acl
+
+# (3) Source-IP preservation through the published port. Traffic that originates on the Docker
+# host itself (this runner, or a container on another bridge) is masqueraded to the lab-dns
+# gateway, which is inside DNS_ALLOWED_CIDR, so it cannot show the acl refusing. Report what
+# is observed instead of pretending; a real LAN device must be checked by hand (README).
+if [ "$bind" = 127.0.0.1 ]; then
+  echo "note: AC-6 source-IP check skipped: DNS_BIND_ADDR is loopback (no LAN address to query)"
+else
+  out=$(client bridge nslookup -type=A example.com "$bind" 2>&1 || true)
+  if printf '%s' "$out" | grep -qi 'refused'; then
+    ok "AC-6 a client on the default bridge is REFUSED via $bind (source address preserved)"
+  else
+    echo "note: AC-6 host-local traffic to $bind:53 is answered because Docker masquerades it to the lab-dns gateway;"
+    echo "note: the acl cannot tell host-local clients apart. Verify from a LAN device outside DNS_ALLOWED_CIDR"
+    echo "note: and use host firewall rules if needed (infra/coredns/README.md)."
+  fi
+fi
+
 exit "$fail"
