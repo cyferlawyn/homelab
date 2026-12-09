@@ -54,6 +54,9 @@ if [ "$bind" = 127.0.0.1 ] || [ "$dns" = 127.0.0.1 ]; then
   exit 1
 fi
 
+# Pull the client image up front so `docker run` does not print pull progress into a check's output.
+docker pull -q "$client_image" >/dev/null
+
 # wait_ingress: healthy within 120 s.
 wait_healthy() {
   local s=""
