@@ -28,7 +28,7 @@ Note: the spec's `sample.lab.internal` in the ACs is served as `hello.lab.intern
   - Depends on: T3
   - Done when: `scripts/ingress-smoke.sh` passes locally and in the CI `smoke` job via `scripts/ci/smoke.sh`, asserting from a throw-away pinned client container on `lab-dns` (using `--dns $DNS_BIND_ADDR`, root mounted read-only, no `-k`): `ingress` is `healthy`; `https://hello.lab.internal` returns 200 with the expected body; `openssl s_client -verify_return_error -CAfile` exits 0 and `x509 -issuer -startdate -enddate` shows the lab intermediate and a valid window; `http://` returns a 3xx with `Location: https://hello.lab.internal/`; `https://unknown.lab.internal` fails the handshake (or returns a defined error) and plain HTTP to it never returns the hello body (adds a `respond 421` catch-all to the Caddyfile if T1 shows another default); `docker compose logs ingress` contains `hello.lab.internal` after a request; after `docker compose down && up -d --wait` AC-2 and AC-3 pass again; a negative test (wrong `--cacert`) makes the check fail; `shellcheck` clean.
 
-- [ ] T5 Compose and bind-address checks [P]
+- [x] T5 Compose and bind-address checks [P]
   - Files: `scripts/ingress-compose-check.sh`, `scripts/ci/smoke.sh` (call it)
   - Covers: AC-9, AC-13, NFR-1, NFR-3, NFR-4
   - Depends on: T3
