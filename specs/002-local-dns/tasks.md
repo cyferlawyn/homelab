@@ -50,7 +50,7 @@ Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P]
   - Depends on: T4
   - Done when: mode (a): a query for `example.com` through the lab DNS returns a non-empty answer (with retries; skipped with a printed notice only where the runner has no internet, never silently); mode (b): a second instance started with `COREFILE=Corefile.zone-only` answers lab names and gives no answer (REFUSED or NXDOMAIN) for a public name, and is removed afterwards.
 
-- [ ] T9 README and docs check, link from spec 001 docs
+- [x] T9 README and docs check, link from spec 001 docs
   - Files: `infra/coredns/README.md` (service/bootstrap, Adding a name, Client and router setup incl. both modes and the single-point-of-failure note, Port 53 coexistence, Troubleshooting, source-IP/firewall note, "never forward port 53 from the WAN"), `scripts/dns-docs-check.sh`, `infra/step-ca/README.md` (link to `infra/coredns/README.md` from the trust-install section), `scripts/ci/smoke.sh` (call the check)
   - Covers: AC-7, AC-11
   - Depends on: T4 (T7 and T8 for their documented outcomes)
