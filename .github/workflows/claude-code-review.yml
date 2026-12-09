@@ -12,6 +12,9 @@ on:
 
 jobs:
   claude-review:
+    # Dependabot PRs run with the Dependabot secret store (no CLAUDE_CODE_OAUTH_TOKEN) and a read-only
+    # token, so the review cannot run there. Automated version bumps are gated by CI, so skip the review.
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     # Optional: Filter by PR author
     # if: |
     #   github.event.pull_request.user.login == 'external-contributor' ||
