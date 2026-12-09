@@ -1,0 +1,58 @@
+# Spec 002 / T3: local DNS for *.lab.internal. Not attached to lab-pki; no container uses it.
+# Requires `scripts/dns-render.sh` to have run (creates infra/coredns/rendered/lab.hosts).
+services:
+  coredns:
+    image: homelab/coredns:1.15.0
+    build:
+      context: .
+    container_name: coredns
+    # Fill the placeholders (space-separated lists) into a writable copy, then exec CoreDNS.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        sed -e "s|@DNS_ALLOWED_CIDR@|$$DNS_ALLOWED_CIDR|g" -e "s|@DNS_UPSTREAM@|$$DNS_UPSTREAM|g"
+        "/etc/coredns/$$COREFILE" > /tmp/Corefile && exec /coredns -conf /tmp/Corefile
+    user: "65532:65532"
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: "0"
+    mem_limit: 64m
+    pids_limit: 100
+    tmpfs:
+      - /tmp
+    environment:
+      COREFILE: ${COREFILE:-Corefile}
+      DNS_ALLOWED_CIDR: ${DNS_ALLOWED_CIDR:-127.0.0.0/8}
+      DNS_UPSTREAM: ${DNS_UPSTREAM:-1.1.1.1 9.9.9.9}
+    volumes:
+      - ./conf:/etc/coredns:ro
+      - ./rendered:/etc/coredns-rendered:ro
+    ports:
+      - "${DNS_BIND_ADDR:-127.0.0.1}:53:53/udp"
+      - "${DNS_BIND_ADDR:-127.0.0.1}:53:53/tcp"
+      - "127.0.0.1:9153:9153/tcp"
+    networks:
+      - lab-dns
+    healthcheck:
+      test: ["CMD", "nslookup", "ca.lab.internal", "127.0.0.1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+networks:
+  lab-dns:
+    name: lab-dns
+    ipam:
+      config:
+        - subnet: ${DNS_NET_SUBNET:-172.31.53.0/24}

@@ -13,10 +13,30 @@ while IFS= read -r svc; do
   restart=$(q '.restart // ""')
   logdriver=$(q '.logging.driver // ""')
   health=$(q '.healthcheck.test // "" | tostring')
-  case "$image" in
-    *@sha256:*) ;;
-    *) echo "FAIL $svc: image not pinned by @sha256 ($image)"; fail=1 ;;
-  esac
+  build_ctx=$(q '.build.context // ""')
+  if [ -n "$build_ctx" ]; then
+    # Locally built image: it has no registry digest, so every base image in its
+    # Dockerfile (FROM lines, excluding references to earlier stages) must be pinned.
+    dockerfile="$build_ctx/$(q '.build.dockerfile // "Dockerfile"')"
+    stages=" "
+    while read -r _ ref _ stage; do
+      case "$ref" in --*) continue ;; esac
+      case "$ref" in
+        *@sha256:*) ;;
+        *)
+          case "$stages" in
+            *" $ref "*) ;;
+            *) echo "FAIL $svc: Dockerfile base image not pinned by @sha256 ($ref)"; fail=1 ;;
+          esac ;;
+      esac
+      [ -z "$stage" ] || stages="$stages$stage "
+    done < <(grep -iE '^FROM[[:space:]]' "$dockerfile")
+  else
+    case "$image" in
+      *@sha256:*) ;;
+      *) echo "FAIL $svc: image not pinned by @sha256 ($image)"; fail=1 ;;
+    esac
+  fi
   [ -n "$restart" ] || { echo "FAIL $svc: no restart policy"; fail=1; }
   [ -n "$logdriver" ] || { echo "FAIL $svc: no logging config"; fail=1; }
   if [ "$restart" != "no" ] && [ -z "$health" ]; then

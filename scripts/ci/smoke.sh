@@ -39,3 +39,19 @@ if [ -x scripts/pki-docs-check.sh ]; then
     exit 1
   fi
 fi
+
+# Spec 002 AC-7, AC-11: DNS docs headings and link.
+if [ -x scripts/dns-docs-check.sh ]; then
+  if ! ./scripts/dns-docs-check.sh; then
+    dump
+    exit 1
+  fi
+fi
+
+# Spec 002: local DNS assertions (AC-1, 2, 8, 9, 10).
+if [ -x scripts/dns-smoke.sh ]; then
+  if ! ./scripts/dns-smoke.sh; then
+    dump
+    exit 1
+  fi
+fi

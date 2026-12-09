@@ -2,3 +2,4 @@
 include:
   - path: infra/step-ca/compose.yaml
   - path: infra/pki-sample/compose.yaml
+  - path: infra/coredns/compose.yaml
