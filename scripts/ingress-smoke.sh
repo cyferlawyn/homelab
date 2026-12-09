@@ -234,4 +234,15 @@ set -e
 if [ $rc -ne 0 ]; then ok "AC-6 removed route is no longer served (curl exit $rc)"
 else bad "AC-6 $route_name still served after removal"; fi
 
+# AC-11 / FR-10: the forward-auth demo route is denied by the stub, default routes are untouched.
+auth_name=auth-demo.lab.internal
+code=$(curl_client "$root" -sS -o /dev/null --max-time 20 -w '%{http_code}' "https://$auth_name/" 2>&1 || true)
+if [ "$code" = 401 ]; then ok "AC-11 https://$auth_name -> 401 via forward_auth"
+else bad "AC-11 https://$auth_name returned '${code}', want 401"; fi
+body=$(curl_client "$root" -sS --fail --max-time 20 "https://$name/" 2>&1 || true)
+if [ "$body" = "$expected_body" ]; then ok "AC-11 https://$name still returns 200 (no auth on default routes)"
+else bad "AC-11 https://$name: '${body}'"; fi
+if [ -z "$(docker port hello 2>/dev/null)" ]; then ok "AC-11 the auth stub exposes no host port (docker port hello is empty)"
+else bad "AC-11 hello publishes a host port"; fi
+
 exit "$fail"
