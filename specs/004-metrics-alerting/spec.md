@@ -1,4 +1,4 @@
-# Spec 003: Metrics collection and alerting for the lab
+# Spec 004: Metrics collection and alerting for the lab
 Status: Draft   ·   Issue: #40   ·   Needs research: yes
 
 ## Problem / Motivation
