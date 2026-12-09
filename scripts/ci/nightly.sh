@@ -7,3 +7,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 if [ -x scripts/pki-test-renewal.sh ]; then
   ./scripts/pki-test-renewal.sh
 fi
+
+# Spec 003 / T9: unattended renewal of the ingress certificate (~6 min).
+if [ -x scripts/ingress-test-renewal.sh ]; then
+  ./scripts/ingress-test-renewal.sh
+fi

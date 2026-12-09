@@ -1,0 +1,6 @@
+# Spec 003 / T9: test-only Compose override, used only by scripts/ingress-test-renewal.sh
+# (docker compose -f compose.yaml -f infra/ingress/compose.renewal-test.yaml ...).
+services:
+  ingress:
+    volumes:
+      - ./infra/ingress/Caddyfile.renewal-test:/etc/caddy/Caddyfile:ro
