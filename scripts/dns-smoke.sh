@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Spec 002 smoke checks (AC-1, 2, 8, 9, 10). Expects the stack up and healthy
+# Spec 002 smoke checks (AC-1, 2, 4, 8, 9, 10, 12). Expects the stack up and healthy
 # (`docker compose up -d --wait`) after scripts/ci/bootstrap.sh (or dns-render.sh + .env).
 # Clients are throw-away pinned-busybox containers, separate from the DNS container.
 set -euo pipefail
@@ -89,5 +89,65 @@ else ok "AC-10 negative test: :latest image rejected"; fi
 if ./scripts/dns-compose-check.sh "" "$tmp/Dockerfile" >/dev/null 2>&1; then
   bad "AC-10 negative test: an unpinned FROM was accepted"
 else ok "AC-10 negative test: unpinned FROM rejected"; fi
+
+# AC-4: a record added to records.txt resolves without restarting any service.
+# Restores records.txt (and the rendered file) on any exit, including failure.
+records=infra/coredns/records.txt
+cp "$records" "$tmp/records.orig"
+# shellcheck disable=SC2329 # invoked via trap
+restore_records() {
+  if [ -f "$tmp/records.orig" ]; then
+    cp "$tmp/records.orig" "$records"
+    ./scripts/dns-render.sh >/dev/null 2>&1 || true
+  fi
+  rm -rf "$tmp"
+}
+trap restore_records EXIT
+
+# state: "<container id> <StartedAt>" per service container, sorted.
+state() {
+  docker compose ps -q | while read -r c; do
+    docker inspect -f '{{.Name}} {{.Id}} {{.State.StartedAt}}' "$c"
+  done | sort
+}
+
+before=$(state)
+echo "probe.lab.internal" >>"$records"
+./scripts/dns-render.sh >/dev/null
+resolved=""
+for _ in $(seq 1 15); do
+  resolved=$(answers probe.lab.internal A)
+  [ "$resolved" = "$ipv4" ] && break
+  sleep 1
+done
+if [ "$resolved" = "$ipv4" ]; then ok "AC-4 probe.lab.internal resolves within 15 s"; else bad "AC-4 probe.lab.internal = '${resolved}', want $ipv4"; fi
+after=$(state)
+if [ "$before" = "$after" ]; then ok "AC-4 no container restarted or recreated by the record change"
+else bad "AC-4 container IDs/start times changed after a record change"; fi
+
+# Recreating only coredns must leave every other service untouched.
+others_before=$(printf '%s\n' "$after" | grep -v '^/coredns ' || true)
+if docker compose up -d --force-recreate --wait coredns >/dev/null 2>&1; then
+  others_after=$(state | grep -v '^/coredns ' || true)
+  if [ "$others_before" = "$others_after" ]; then ok "AC-4 recreating coredns leaves other services untouched"
+  else bad "AC-4 other services changed when only coredns was recreated"; fi
+else bad "AC-4 could not recreate coredns"; fi
+
+# Restore the record list now, so the persistence check below uses the original names.
+cp "$tmp/records.orig" "$records"
+./scripts/dns-render.sh >/dev/null
+
+# AC-12: names persist across down/up (records live in git-tracked files).
+if docker compose down >/dev/null 2>&1 && docker compose up -d --wait --wait-timeout 180 >/dev/null 2>&1; then
+  for name in ca.lab.internal sample.lab.internal; do
+    got=""
+    for _ in $(seq 1 15); do
+      got=$(answers "$name" A)
+      [ "$got" = "$ipv4" ] && break
+      sleep 1
+    done
+    if [ "$got" = "$ipv4" ]; then ok "AC-12 $name resolves after down/up"; else bad "AC-12 $name = '${got}' after down/up, want $ipv4"; fi
+  done
+else bad "AC-12 docker compose down/up failed"; fi
 
 exit "$fail"
