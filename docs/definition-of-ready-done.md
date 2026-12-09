@@ -54,6 +54,11 @@ Agents enforce these. **Before** a stage runs, the agent checks that stage's DoR
 - [ ] PR lists the ACs covered.
 - Not a checkbox, but required: the PR's **Verification** section lists the commands run for the task's "done when" check and their results, and a **Not verified** list for anything that could not be run, with the reason. CI results are not repeated there; GitHub shows them.
 
+## DoD – the story PR (`story/<spec dir>` → `main`, opened by `/finalize`)
+- Task PRs were merged into the story branch automatically on green CI; this PR is the human review of the whole capability.
+- The body lists every merged task, maps each acceptance criterion to its check, has the capability checklist below with every box the agent could verify from the diff ticked, and a **Not verified** list for the rest.
+- Merge it with a **merge commit** (keeps the per-task history).
+
 ## DoD – the whole capability
 - [ ] All tasks ticked and merged.
 - [ ] Every acceptance criterion verified by an automated check or a documented manual step.
