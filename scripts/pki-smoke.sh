@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Spec 001 smoke checks (AC-1,2,3,4,6,7,9,10,11,12). Expects the stack to be up and healthy
+# Spec 001 smoke checks (AC-1,2,3,4,6,7,9,10,11,12,13). Expects the stack to be up and healthy
 # (`docker compose up -d --wait`) after scripts/pki-bootstrap.sh.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -109,5 +109,14 @@ if sample_curl >/dev/null; then ok "AC-12 new leaf validates against unchanged r
 if openssl verify -CAfile "$ROOT" -untrusted "$INTER" <(fetch_leaf) >/dev/null 2>&1; then
   ok "AC-12 new leaf chains via the new intermediate"
 else bad "AC-12 new leaf does not chain via the new intermediate"; fi
+
+# AC-13: manual one-off certificate validates against the lab root
+rm -rf pki/manual/appliance.lab.internal
+if bash scripts/pki-issue-manual.sh appliance.lab.internal >/dev/null \
+  && openssl verify -CAfile "$ROOT" -untrusted "$INTER" pki/manual/appliance.lab.internal/cert.crt >/dev/null 2>&1 \
+  && openssl x509 -noout -ext subjectAltName -in pki/manual/appliance.lab.internal/cert.crt | grep -q 'appliance.lab.internal'; then
+  ok "AC-13 manual certificate validates against the lab root"
+else bad "AC-13 manual certificate failed"; fi
+rm -rf pki/manual/appliance.lab.internal
 
 exit "$fail"

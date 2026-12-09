@@ -56,7 +56,7 @@ Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P]
   - Depends on: T6
   - Done when: after the script runs, the root cert fingerprint is unchanged, a newly issued leaf validates against the old `root_ca.crt`, and the rotation procedure is in the README.
 
-- [ ] T10 Manual one-off certificate path [P]
+- [x] T10 Manual one-off certificate path [P]
   - Files: `scripts/pki-issue-manual.sh`, `infra/step-ca/README.md` (manual issuance section)
   - Covers: AC-13
   - Depends on: T3
