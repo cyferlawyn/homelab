@@ -1,0 +1,16 @@
+# Spec 003: sample backend, plain HTTP, reachable only on the internal lab-backend network.
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	header Content-Type text/plain
+	respond "hello from the lab ingress" 200
+}
+
+# Forward-auth stub (spec 003, T7 / FR-10): always denies. Used only by the auth-demo route to show
+# that the ingress can delegate authorisation; the real auth service comes with the SSO spec.
+:8081 {
+	respond "unauthorized" 401
+}

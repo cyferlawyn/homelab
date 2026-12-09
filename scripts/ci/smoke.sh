@@ -55,3 +55,27 @@ if [ -x scripts/dns-smoke.sh ]; then
     exit 1
   fi
 fi
+
+# Spec 003 AC-14: ingress README headings and links.
+if [ -x scripts/ingress-docs-check.sh ]; then
+  if ! ./scripts/ingress-docs-check.sh; then
+    dump
+    exit 1
+  fi
+fi
+
+# Spec 003 AC-9, AC-13: compose, bind-address and Caddyfile checks.
+if [ -x scripts/ingress-compose-check.sh ]; then
+  if ! ./scripts/ingress-compose-check.sh; then
+    dump
+    exit 1
+  fi
+fi
+
+# Spec 003: ingress assertions (AC-1, 2, 3, 5, 8, 12, 15). Restarts the stack (down/up) at the end.
+if [ -x scripts/ingress-smoke.sh ]; then
+  if ! ./scripts/ingress-smoke.sh; then
+    dump
+    exit 1
+  fi
+fi

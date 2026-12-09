@@ -1,0 +1,5 @@
+# Placeholder with no route aliases, used only until scripts/ingress-render.sh has run.
+# The render script writes infra/ingress/rendered/compose.aliases.yaml and records it in .env
+# as INGRESS_ALIASES_FILE, which the top-level compose.yaml includes instead of this stub.
+services:
+  ingress: {}

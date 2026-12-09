@@ -3,3 +3,8 @@
 # After editing, run scripts/dns-render.sh; CoreDNS reloads within ~5 s, no restart.
 ca.lab.internal
 sample.lab.internal
+hello.lab.internal
+auth-demo.lab.internal
+# Permanent name for the route-addition test (scripts/ingress-smoke.sh, AC-6); it serves nothing
+# unless the test creates infra/route-test/ingress.caddy.
+route-test.lab.internal

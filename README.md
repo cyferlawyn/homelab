@@ -11,6 +11,8 @@ scripts/dns-render.sh             # renders infra/coredns/records.txt into the D
 docker compose up -d --wait
 scripts/pki-smoke.sh              # optional: verifies the CA capability end to end
 scripts/dns-smoke.sh              # optional: verifies local DNS end to end
+scripts/ingress-render.sh         # renders ingress routes and DNS aliases (run before compose up when routes change)
+scripts/ingress-smoke.sh          # optional: verifies the TLS ingress end to end
 ```
 
 `pki/` and the root key directory are generated per clone and git-ignored. Move the root key directory to offline storage after bootstrap.
@@ -21,6 +23,7 @@ scripts/dns-smoke.sh              # optional: verifies local DNS end to end
 |------|------------|------|
 | [001](specs/001-internal-ca/spec.md) | Internal CA (step-ca, ACME) and sample HTTPS service | [step-ca](infra/step-ca/README.md), [pki-sample](infra/pki-sample/README.md) |
 | [002](specs/002-local-dns/spec.md) | Local DNS for `*.lab.internal` (CoreDNS) | [coredns](infra/coredns/README.md) |
+| [003](specs/003-reverse-proxy/spec.md) | TLS reverse proxy ingress for `<name>.lab.internal` (Caddy) | [ingress](infra/ingress/README.md), [hello](infra/hello/README.md) |
 
 To trust the lab root on a client device, see [Trust the lab root](infra/step-ca/README.md#trust-the-lab-root).
 
