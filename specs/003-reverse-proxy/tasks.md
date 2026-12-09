@@ -58,13 +58,13 @@ Note: the spec's `sample.lab.internal` in the ACs is served as `hello.lab.intern
   - Depends on: T4
   - Done when: the script, modelled on `scripts/pki-test-renewal.sh`, rebuilds the PKI with a 6 min leaf lifetime, polls the served `hello.lab.internal` serial/notAfter via `openssl x509 -serial -enddate`, and exits 0 only if both change before the first notAfter with no manual action; it restores the normal PKI/`.env` state afterwards (also on failure); `scripts/ci/nightly.sh` runs it; `shellcheck` clean. If the ~6 min run cannot be executed in the task's environment, the PR lists it under Not verified with the reason.
 
-- [ ] T10 README, docs check, links
+- [x] T10 README, docs check, links
   - Files: `infra/ingress/README.md` (service/bootstrap and trust, Add a route, Reload, Bootstrap and trust, Troubleshooting, plaintext hop per route, TLS backend example, manual second-device check, forward-auth example, hello sample), `infra/hello/README.md` (short), `scripts/ingress-docs-check.sh`, `infra/coredns/README.md` and `infra/step-ca/README.md` (link to the ingress README), `scripts/ci/smoke.sh` (call the check)
   - Covers: AC-14, AC-2 (manual part), FR-12
   - Depends on: T6, T7, T8
   - Done when: `scripts/ingress-docs-check.sh` finds the headings *Add a route*, *Reload*, *Bootstrap and trust*, *Troubleshooting* in `infra/ingress/README.md` and the links from the other READMEs, and exits non-zero in a negative test with a heading removed; the README steps match the scripts as merged; `shellcheck` clean.
 
-- [ ] T11 Image update watch [P]
+- [x] T11 Image update watch [P]
   - Files: `.github/dependabot.yml` (add `/infra/ingress` and `/infra/hello`; this is not a workflow file)
   - Covers: NFR-4 (not an acceptance criterion)
   - Depends on: T3

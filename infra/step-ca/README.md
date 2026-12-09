@@ -15,6 +15,8 @@ Spec: [001](../../specs/001-internal-ca/spec.md) · Plan: [plan.md](../../specs/
 - `step-ca-init`: one-shot container (same image, runs as root with only `CHOWN`, no network) that makes the fresh `step-ca-db` volume writable for the `step` user, then exits. `step-ca` waits for it.
 - Restart `unless-stopped`; logs use `json-file` (10 MiB x 3).
 
+The lab's web services get their certificates from this CA through the ingress: see [ingress](../ingress/README.md).
+
 ## Bootstrap
 
 1. `cp .env.example .env` and adjust (lifetimes, `PKI_OFFLINE_DIR`).
