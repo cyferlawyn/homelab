@@ -1,5 +1,5 @@
 # Research 003: Reverse proxy and TLS ingress
-Spec: ./spec.md   ·   Date: 2026-12-09   ·   Status: Proposed
+Spec: ./spec.md   ·   Date: 2026-12-09   ·   Status: Accepted
 
 ## Context & constraints
 From [spec 003](./spec.md): one Compose service on the LAN address only (FR-1, FR-2); per-service route declarations next to each service, reload-only changes without downtime (FR-6, FR-7, AC-6, AC-7); certificates from the lab CA via ACME with automatic renewal and no `-k` (FR-4, AC-2..4); HTTP→HTTPS redirect (FR-5); unknown hosts never see other content (FR-11); forward-auth possible later (FR-10, AC-11); logs via the log driver, metrics desirable (NFR-5); offline (NFR-6); small footprint (NFR-8); open source (NFR-9). Wildcard certificates are allowed; research picks wildcard or per-name (resolved clarification).
@@ -92,6 +92,8 @@ Notes:
 - Caddy advisories ride on image tag updates; track releases.
 - Exit: routes are small text snippets and certificates come from the CA via standard ACME, so moving to Traefik or nginx is a mechanical rewrite; clients only see `https://<name>.lab.internal`.
 
-## Open questions for the human
-1. Accept per-name certificates over http-01 (wildcards deferred)?
-2. Accept Caddy, or prefer Traefik despite the lower score (for example for label-based routing)?
+## Owner decisions (2026-12-09, PR #71)
+1. Per-name certificates over http-01: **accepted** (wildcards deferred).
+2. Reverse proxy: **Caddy selected** (Traefik not preferred despite label-based routing).
+
+The `unverified` items under Risks must still be tested in the plan.
