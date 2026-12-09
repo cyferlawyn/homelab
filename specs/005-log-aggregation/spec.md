@@ -1,5 +1,5 @@
 # Spec 005: Centralized log aggregation
-Status: Draft   ·   Issue: #41   ·   Needs research: yes
+Status: Approved   ·   Issue: #41   ·   Needs research: yes
 
 ## Problem / Motivation
 Each lab service currently logs only to its own container log (the lab's existing Docker logging setup rotates those per container). Tracing a failure across services (for example an ACME renewal that fails because of a DNS or CA problem) means logging into each service or running `docker logs` one container at a time, and rotated-away lines are lost. Host-level events are not visible next to them at all. The lab needs one searchable place that holds the logs of all Compose services and of the host, filterable by service and time, with bounded and configurable retention, so that cross-service failures can be traced without touching each service. Logs can contain sensitive data, so the store must be access-restricted and ready to sit behind SSO later. This remains LAN-only and works offline.
@@ -68,6 +68,7 @@ Each lab service currently logs only to its own container log (the lab's existin
 - Access control: a single shared credential (or a few) is acceptable until SSO exists; individual accounts are not required.
 - Host access: a read-only host-path mount for the collector is acceptable at runtime. The plan must still justify the exact access (NFR-2).
 - Dependencies: specifying now is fine, but implementation does not start until spec 002 (DNS) has landed.
+- Disk budget: the log store is capped at 1 GB for now. Precise size caps are deferred until most of the stack is running and actual sizes over the retention period are known; the plan uses 1 GB as the initial configurable value.
 
 ## NEEDS CLARIFICATION
-- Disk budget: no maximum share of host disk was given. The plan proposes a size cap alongside the 7-day default, and the owner reviews it in the plan PR.
+None.
