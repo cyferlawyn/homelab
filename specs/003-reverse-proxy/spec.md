@@ -40,12 +40,12 @@ Each lab web service would otherwise handle its own certificates and publish its
 
 ## Acceptance criteria (testable)
 - AC-1: After `docker compose up -d` on a clean clone (plus documented bootstrap), the ingress reports `healthy` (`docker compose ps` / `docker inspect`).
-- AC-2: `curl --cacert <lab root> https://sample.lab.internal` returns HTTP 200 with no `-k`. CI smoke runs it from a client container separate from the ingress; a manual check from a second LAN device is documented.
-- AC-3: The certificate served for `sample.lab.internal` was issued by the lab CA, chains to the lab root and is currently valid (`openssl s_client -verify_return_error -CAfile <root.crt>` exits 0; `openssl x509 -noout -issuer -startdate -enddate` checked). CI smoke asserts this.
+- AC-2: `curl --cacert <lab root> https://hello.lab.internal` returns HTTP 200 with no `-k`. CI smoke runs it from a client container separate from the ingress; a manual check from a second LAN device is documented.
+- AC-3: The certificate served for `hello.lab.internal` was issued by the lab CA, chains to the lab root and is currently valid (`openssl s_client -verify_return_error -CAfile <root.crt>` exits 0; `openssl x509 -noout -issuer -startdate -enddate` checked). CI smoke asserts this.
 - AC-4: Renewal is automatic: with a short leaf lifetime configured for the test, the served certificate's serial/notAfter changes with no manual action before the original expires (automated check comparing `openssl x509 -serial -enddate` over time, reusing the spec 001 nightly pattern where applicable).
-- AC-5: `curl -sI http://sample.lab.internal` returns a redirect status (301/302/307/308) whose `Location` is the `https://` URL (CI smoke).
+- AC-5: `curl -sI http://hello.lab.internal` returns a redirect status (301/302/307/308) whose `Location` is the `https://` URL (CI smoke).
 - AC-6: Adding a routed service is a config change plus an ingress reload only. A test adds a new route, reloads the ingress, and the new name returns 200 while other containers' IDs/start times are unchanged. A request loop against an existing route during the reload sees no failed requests (smoke check).
-- AC-7: A route declaration lives next to the service it routes to. The change adding the sample route edits no central ingress file beyond what the chosen mechanism requires (reviewed in the plan; CI checks that the test route is added without modifying the ingress's own config file).
+- AC-7: A route declaration lives next to the service it routes to. The change adding the `hello` sample route edits no central ingress file beyond what the chosen mechanism requires (reviewed in the plan; CI checks that the test route is added without modifying the ingress's own config file).
 - AC-8: A request with an unknown `Host` (e.g. `https://unknown.lab.internal`) never returns another service's content: it gets a documented error status or a refused connection (smoke check).
 - AC-9: Host ports 80 and 443 are bound only to the LAN address: `ss -lnt` (or equivalent) on the host shows no wildcard or public binding, where checkable in CI. Backend services publish no host web ports (`docker compose config` check).
 - AC-10: With no outbound internet (ingress on a network without egress, or equivalent), the sample route still serves and the ingress still obtains/renews from the CA (smoke check).

@@ -2,7 +2,7 @@
 Spec: ./spec.md · Plan: ./plan.md · Research: ./research.md · Issue: #39
 Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P] tasks)
 
-Note: the spec's `sample.lab.internal` in the ACs is served as `hello.lab.internal` (see plan, "Sample name"); the spec amendment is a separate spec PR and is not part of these tasks. "The sample route" below means `hello.lab.internal`.
+Note: the spec ACs name the sample backend `hello.lab.internal` (amended from `sample.lab.internal`, see plan, "Sample name"). "The sample route" below means `hello.lab.internal`.
 
 - [x] T1 Validate plan assumptions (spike, no merged infra)
   - Files: `specs/003-reverse-proxy/research-notes.md` (short findings; only if deviations), otherwise a PR comment
