@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# CI hook for the human-owned Nightly workflow (slow checks). Agents may edit this.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+
+# Spec 001 / T8: unattended renewal with a 6m leaf lifetime (~6 min).
+if [ -x scripts/pki-test-renewal.sh ]; then
+  ./scripts/pki-test-renewal.sh
+fi

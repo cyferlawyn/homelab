@@ -1,0 +1,6 @@
+# Spec 001 / T8: test-only Compose override, used only by scripts/pki-test-renewal.sh
+# (docker compose -f compose.yaml -f infra/pki-sample/compose.renewal-test.yaml ...).
+services:
+  pki-sample:
+    volumes:
+      - ./infra/pki-sample/Caddyfile.renewal-test:/etc/caddy/Caddyfile:ro

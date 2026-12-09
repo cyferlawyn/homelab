@@ -44,7 +44,7 @@ Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P]
   - Depends on: T6
   - Done when: after bootstrap the script finds the root key fingerprint nowhere in the working tree, `git ls-files`, Docker volumes or running containers, and exits non-zero in a negative test where a root key is placed in the repo.
 
-- [ ] T8 Unattended renewal test (separate/nightly CI job) [P]
+- [x] T8 Unattended renewal test (separate/nightly CI job) [P]
   - Files: `scripts/pki-test-renewal.sh`, `scripts/ci/nightly.sh` (calls the renewal test; run by the human-owned `.github/workflows/nightly.yml`, which agents cannot edit), test-only config override
   - Covers: AC-4 (configurable lifetime), AC-5
   - Depends on: T6
