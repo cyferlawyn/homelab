@@ -21,8 +21,13 @@ while IFS= read -r svc; do
     stages=" "
     while read -r _ ref _ stage; do
       case "$ref" in --*) continue ;; esac
-      case "$stages" in *" $ref "*) ;; *@sha256:*) ;;
-        *) echo "FAIL $svc: Dockerfile base image not pinned by @sha256 ($ref)"; fail=1 ;;
+      case "$ref" in
+        *@sha256:*) ;;
+        *)
+          case "$stages" in
+            *" $ref "*) ;;
+            *) echo "FAIL $svc: Dockerfile base image not pinned by @sha256 ($ref)"; fail=1 ;;
+          esac ;;
       esac
       [ -z "$stage" ] || stages="$stages$stage "
     done < <(grep -iE '^FROM[[:space:]]' "$dockerfile")
