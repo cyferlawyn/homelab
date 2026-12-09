@@ -1,4 +1,4 @@
-# Spec 004: Backup and restore for lab state
+# Spec 009: Backup and restore for lab state
 Status: Draft   ·   Issue: #45   ·   Needs research: yes
 
 ## Problem / Motivation
