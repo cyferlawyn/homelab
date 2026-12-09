@@ -14,11 +14,11 @@ Lab service names such as `ca.lab.internal` and `sample.lab.internal` currently 
 
 ## Functional requirements
 - FR-1: A DNS service runs as a Docker Compose service and is started by the top-level `docker compose up -d` (from a clean clone plus documented bootstrap).
-- FR-2: The service is authoritative for the `lab.internal` zone and answers for at least `ca.lab.internal` and `sample.lab.internal` with the lab host's LAN IP address.
+- FR-2: The service is authoritative for the `lab.internal` zone and answers for at least `ca.lab.internal` and `sample.lab.internal` with the lab host's LAN IPv4 address. All lab names point at that single host address. If an IPv6 address for the lab host is configured, the same names also answer `AAAA` with it (best effort; IPv4 takes priority).
 - FR-3: Records are defined in version-controlled config files in the repo; adding or changing a name requires only editing that file and reloading or restarting the DNS service only. No client change and no UI or API interaction is required.
-- FR-4: The lab host's LAN IP address used in records is supplied via git-ignored configuration (with a committed `*.example`), not hard-coded in committed records, so that no real addresses are published.
-- FR-5: Queries outside `lab.internal` are handled in one of two documented modes; the plan chooses the default: (a) the DNS service forwards them to a configurable upstream resolver, or (b) the service answers only `lab.internal` and the documentation describes per-domain forwarding on the router. The documentation covers what the owner must set on the router/DHCP in the chosen mode; the capability does not configure the router.
-- FR-6: The service listens only on the LAN-facing address/interface of the lab host and not on any public interface, and it refuses recursion for clients outside the LAN (no open resolver). This is documented.
+- FR-4: The lab host's LAN IPv4 address (and optionally its IPv6 address) used in records is supplied via git-ignored configuration (with a committed `*.example`), not hard-coded in committed records, so that no real addresses are published.
+- FR-5: Queries outside `lab.internal` are handled in one of two documented modes; the owner has no preference, so the plan chooses the least-friction default (fewest router/client changes), informed by research: (a) the DNS service forwards them to a configurable upstream resolver, or (b) the service answers only `lab.internal` and the documentation describes per-domain forwarding on the router. The documentation covers what the owner must set on the router/DHCP in the chosen mode; the capability does not configure the router.
+- FR-6: The service listens only on the LAN-facing address/interface of the lab host and not on any public interface, and it refuses recursion for clients outside the permitted range (no open resolver). The permitted source range is a configurable value (git-ignored config, committed `*.example`) defaulting to the host's LAN subnet. This is documented.
 - FR-7: The service works with no internet access: `lab.internal` names resolve with no external dependency.
 - FR-8: The way the service coexists with whatever already listens on port 53 on the lab host (e.g. a host stub resolver) is documented and reproducible from a clean clone.
 - FR-9: Name resolution between containers inside Docker networks is unchanged (Docker's embedded resolution keeps working; the lab DNS is not required for it).
@@ -36,7 +36,7 @@ Lab service names such as `ca.lab.internal` and `sample.lab.internal` currently 
 
 ## Acceptance criteria (testable)
 - AC-1: After `docker compose up -d` on a clean clone (plus documented bootstrap), the DNS service reports `healthy` (`docker compose ps` / `docker inspect`).
-- AC-2: `dig +short ca.lab.internal @<lab-ip>` and `dig +short sample.lab.internal @<lab-ip>` return the configured lab host IP. CI smoke asserts both from a client container separate from the DNS container; a manual check from a real LAN device other than the lab host is documented.
+- AC-2: `dig +short ca.lab.internal @<lab-ip>` and `dig +short sample.lab.internal @<lab-ip>` return the configured lab host IPv4 address; if an IPv6 address is configured, `dig +short AAAA` returns it too. CI smoke asserts both from a client container separate from the DNS container; a manual check from a real LAN device other than the lab host is documented.
 - AC-3: In the chosen forwarding mode a public name still resolves: for mode (a), `dig +short <public-name> @<lab-ip>` is non-empty (manual check where CI has no internet). For mode (b), the README documents the per-domain forwarding setup, and the lab DNS is verified to answer only for `lab.internal` (documented manual check on the router).
 - AC-4: Adding a name works as specified: a test adds a record to the versioned config, reloads or restarts only the DNS service (other services' container IDs/start times unchanged), and the new name resolves (smoke check).
 - AC-5: With no outbound internet (DNS container on a network without egress, or equivalent), `lab.internal` names still resolve (smoke check).
@@ -56,8 +56,11 @@ Lab service names such as `ca.lab.internal` and `sample.lab.internal` currently 
 - Distributing client trust for the CA (covered by spec 001).
 - Dynamic DNS updates and UI-based record management.
 
+## Decisions (owner, PR #25)
+- Forwarding mode (FR-5): no owner preference; the plan takes the least-friction option.
+- Record targets (FR-2, FR-4): a single lab host address for all names.
+- IPv6: AAAA if possible; IPv4 is the priority (FR-2, AC-2).
+- Permitted client range (FR-6, AC-6): configurable, defaulting to the host's LAN subnet.
+
 ## NEEDS CLARIFICATION
-- Forwarding mode (FR-5): the issue leaves open whether the lab DNS also forwards public names (a) or the router does per-domain forwarding (b). Intended as a plan-stage decision informed by research; confirm there is no owner preference now.
-- Record targets (FR-2, FR-4): is a single lab host address sufficient for all names, or will some names point at other hosts?
-- IPv6: should AAAA records be provided in v1, or IPv4 only? Not stated in the issue.
-- Permitted client range (FR-6, AC-6): should the allowed source range be a configurable value defaulting to the host's LAN subnet? Confirm.
+None.
