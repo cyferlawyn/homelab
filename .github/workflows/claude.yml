@@ -53,3 +53,12 @@ jobs:
           # failing checks (e.g. "@claude dig into why smoke fails") and verify fixes.
           claude_args: >-
             --allowedTools "Read,Write,Edit,Glob,Grep,Bash(git:*),Bash(gh pr:*),Bash(gh run:*),Bash(gh issue:*),Bash(yamllint:*),Bash(shellcheck:*),Bash(docker:*),Bash(scripts/ci/bootstrap.sh:*),Bash(./scripts/ci/bootstrap.sh:*),Bash(scripts/ci/smoke.sh:*),Bash(./scripts/ci/smoke.sh:*),Bash(scripts/pki-bootstrap.sh:*),Bash(./scripts/pki-bootstrap.sh:*)"
+
+      - name: Upload agent transcript
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-transcript-${{ github.run_id }}
+          path: ${{ steps.claude.outputs.execution_file }}
+          retention-days: 14
+          if-no-files-found: ignore

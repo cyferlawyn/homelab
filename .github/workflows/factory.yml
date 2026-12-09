@@ -63,6 +63,7 @@ jobs:
           ISSUE_NUM: ${{ github.event.issue.number }}
 
       - name: Run stage agent
+        id: agent
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -72,3 +73,12 @@ jobs:
           claude_args: >-
             --max-turns 60
             --allowedTools "${{ steps.stage.outputs.tools }}"
+
+      - name: Upload agent transcript
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-transcript-${{ github.run_id }}
+          path: ${{ steps.agent.outputs.execution_file }}
+          retention-days: 14
+          if-no-files-found: ignore
