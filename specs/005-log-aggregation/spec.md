@@ -17,13 +17,13 @@ Each lab service currently logs only to its own container log (the lab's existin
 - FR-1: A log aggregation capability runs as Docker Compose service(s) started by the top-level `docker compose up -d` (clean clone plus documented bootstrap), defined under `infra/<service>/` and included from `compose.yaml`.
 - FR-2: Logs of every running Compose service in the lab are collected automatically, without per-service shipping configuration beyond what the existing Docker logging setup already provides. Services added later are picked up without editing the collector's config per service.
 - FR-3: Collection works with the Docker logging setup the lab already uses (per-container log driver config with rotation, as required for every service by the constitution). Changes to existing services' logging config are minimal and, if any are needed, are listed explicitly in the plan.
-- FR-4: Host logs (at least the Docker daemon and kernel/system messages) are collected into the same store, distinguishable from container logs.
+- FR-4: Host logs (the Docker daemon and the auxiliary system around it, i.e. kernel/system journal; other host files such as auth logs are out of scope) are collected into the same store, distinguishable from container logs.
 - FR-5: Each log entry carries labels/fields sufficient to filter by at least Compose service name, container name, and timestamp, and to distinguish host from container sources.
 - FR-6: Logs can be queried and browsed by search text, service name and time range through a user-facing interface and through a documented command-line/API query usable in smoke checks.
-- FR-7: Retention is controlled by a single documented configuration value (time-based, size-based, or both, as the plan decides) with a documented default; data older than the limit is removed automatically. Disk usage of the log store is bounded by that configuration.
+- FR-7: Retention is controlled by a single documented configuration value (time-based, size-based, or both, as the plan decides) with a documented default of 7 days; data older than the limit is removed automatically. Disk usage of the log store is bounded by that configuration.
 - FR-8: Ingestion continues when a service container is recreated or restarted (new container ID, same service): lines logged after recreation appear in the store without operator action. Short collector or store restarts must not cause permanent loss of logs written while they were down, as long as the source container logs have not rotated them away.
 - FR-9: All endpoints of the capability (user interface, query API, ingestion endpoints that cross a network boundary) use TLS with certificates issued by the lab CA via ACME (spec 001) and are reachable under names in `lab.internal` resolved by the lab DNS (spec 002). No `-k` or skipped verification anywhere in docs, scripts or CI.
-- FR-10: Access to the log store is restricted: it is not reachable anonymously from the LAN. The mechanism is credential-based for now, with credentials supplied via Docker secrets / git-ignored `.env` and committed `*.example` placeholders, and the design allows putting it behind SSO later without redesign.
+- FR-10: Access to the log store is restricted: it is not reachable anonymously from the LAN. The mechanism is credential-based for now (one shared credential or a few is sufficient; per-user accounts are not required), with credentials supplied via Docker secrets / git-ignored `.env` and committed `*.example` placeholders, and the design allows putting it behind SSO later without redesign.
 - FR-11: All configuration lives in git as config-as-code; no clicking in a UI is required to reach the working state (datasources, dashboards or views needed by the acceptance criteria are provisioned from files).
 - FR-12: A README section documents: what is collected, how to search and filter (with example queries), the retention setting and how to change it, how to add or exclude a service, how host logs are collected, and troubleshooting.
 
@@ -61,10 +61,13 @@ Each lab service currently logs only to its own container log (the lab's existin
 - Collecting logs from other hosts or from devices other than the single lab host.
 - Long-term archival or backup of logs beyond the configured retention.
 
+## Decisions (resolved by the owner on PR #52)
+- Numbering: this spec is `005`, confirmed intended.
+- Host log scope: the Docker daemon plus the auxiliary system around it (kernel/system journal). Other host files such as auth logs are out of scope.
+- Default retention: 7 days.
+- Access control: a single shared credential (or a few) is acceptable until SSO exists; individual accounts are not required.
+- Host access: a read-only host-path mount for the collector is acceptable at runtime. The plan must still justify the exact access (NFR-2).
+- Dependencies: specifying now is fine, but implementation does not start until spec 002 (DNS) has landed.
+
 ## NEEDS CLARIFICATION
-- Spec numbering: this spec takes `005` (the tool decision for issue #41); a human should confirm at merge that it does not collide with other open spec PRs.
-- Scope of "host logs": is the Docker daemon plus kernel/system journal enough, or should other host files (e.g. auth logs) be included? The spec assumes the former.
-- Default retention value and disk budget: no figure was given. Is a default such as 7 or 14 days acceptable, and what maximum share of host disk may the store use? The plan can propose values if the owner has no preference.
-- Access control for now: is a single shared credential (or a few) acceptable until SSO exists, or must individual accounts be supported from the start?
-- Host access: collecting host and container logs normally needs read access to Docker's log directory and the host journal. Is a read-only host-path mount for the collector acceptable at runtime (distinct from the rule limiting agents' verification runs)? The plan must justify the exact access.
-- Dependency status: this spec relies on the DNS capability (spec 002, plan PR #47 still open) and on the CA (spec 001, implemented). Is it acceptable to specify now and have implementation wait for 002 to land?
+- Disk budget: no maximum share of host disk was given. The plan proposes a size cap alongside the 7-day default, and the owner reviews it in the plan PR.
