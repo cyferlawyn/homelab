@@ -46,7 +46,7 @@ Note: the spec's `sample.lab.internal` in the ACs is served as `hello.lab.intern
   - Depends on: T4
   - Done when: the smoke step asserts `https://auth-demo.lab.internal` returns 401 through the ingress while `https://hello.lab.internal` still returns 200 (no auth enforced on default routes); the route file comment states that real enforcement belongs to the SSO spec; `docker compose config` shows the stub exposes no host port.
 
-- [ ] T8 Offline check [P]
+- [x] T8 Offline check [P]
   - Files: `infra/ingress/compose.offline-test.yaml` (override: ingress and client on internal-only networks), `scripts/ingress-smoke.sh` (new test step)
   - Covers: AC-10, NFR-6
   - Depends on: T4

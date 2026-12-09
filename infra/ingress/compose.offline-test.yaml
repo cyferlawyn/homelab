@@ -1,0 +1,52 @@
+# Spec 003 / T8 (AC-10, NFR-6): offline check. A throw-away ingress with NO network that has egress:
+# all three of its networks are internal. It obtains a certificate from step-ca (reached over a
+# throw-away internal network that scripts/ingress-smoke.sh creates and attaches step-ca to) and
+# serves the sample backend. Run only by the smoke test:
+#   docker network create --internal ingress-offline-pki
+#   docker network connect --alias ca.lab.internal ingress-offline-pki step-ca
+#   docker compose -p ingress-offline -f infra/ingress/compose.offline-test.yaml up -d --wait
+# and removed again with `docker compose -p ingress-offline -f ... down -v` plus `docker network rm`.
+# The name offline.lab.internal exists only inside these throw-away networks (never in lab DNS).
+services:
+  ingress-offline:
+    extends:
+      file: compose.yaml
+      service: ingress
+    container_name: ingress-offline
+    ports: !reset []
+    depends_on: !reset {}
+    volumes: !override
+      - ingress-offline-data:/data
+      - ../../pki/certs:/pki:ro
+      - ./offline-test.Caddyfile:/etc/caddy/Caddyfile:ro
+    networks: !override
+      ingress-offline-pki:
+        aliases: [offline.lab.internal]
+      ingress-offline-edge:
+        aliases: [offline.lab.internal]
+      ingress-offline-backend: {}
+
+  # Sample backend (same image and config as infra/hello) on the throw-away backend network.
+  hello-offline:
+    extends:
+      file: ../hello/compose.yaml
+      service: hello
+    container_name: hello-offline
+    networks: !override
+      ingress-offline-backend:
+        aliases: [hello-offline]
+
+volumes:
+  ingress-offline-data:
+
+networks:
+  # Created by the smoke test (step-ca is attached to it with the alias ca.lab.internal).
+  ingress-offline-pki:
+    name: ingress-offline-pki
+    external: true
+  ingress-offline-edge:
+    name: ingress-offline-edge
+    internal: true
+  ingress-offline-backend:
+    name: ingress-offline-backend
+    internal: true
