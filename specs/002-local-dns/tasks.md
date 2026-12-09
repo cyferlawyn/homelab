@@ -44,7 +44,7 @@ Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P]
   - Depends on: T4
   - Done when: `ss -lntu` shows `${DNS_BIND_ADDR}:53` (udp and tcp) and no wildcard `:53` from this service, and `docker port coredns` lists only that address; a client on the default bridge (outside `DNS_ALLOWED_CIDR`) asking the host IP for `example.com` and for `ca.lab.internal` gets REFUSED for both, while a client on `lab-dns` is answered (proving source-IP preservation). If source IPs are not preserved, the host-firewall fallback goes into the README (T9) and the PR says so.
 
-- [ ] T8 Forwarding modes: public names (a) and zone-only (b) [P]
+- [x] T8 Forwarding modes: public names (a) and zone-only (b) [P]
   - Files: `scripts/dns-smoke.sh` (new test steps), `infra/coredns/conf/{Corefile,Corefile.zone-only}` and `infra/coredns/compose.yaml` (adjust only if needed; `COREFILE` selects the file)
   - Covers: AC-3
   - Depends on: T4

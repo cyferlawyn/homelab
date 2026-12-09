@@ -221,9 +221,17 @@ cleanup_acl() {
   docker rm -f "$acl_srv" >/dev/null 2>&1 || true
   docker network rm "$acl_net" >/dev/null 2>&1 || true
 }
+zone_net=lab-dns-zone-test
+zone_srv=coredns-zone-test
+# shellcheck disable=SC2329 # invoked via trap
+cleanup_zone() {
+  docker rm -f "$zone_srv" >/dev/null 2>&1 || true
+  docker network rm "$zone_net" >/dev/null 2>&1 || true
+}
 # shellcheck disable=SC2329 # invoked via trap
 cleanup_all() {
   cleanup_acl
+  cleanup_zone
   restore_records
 }
 trap cleanup_all EXIT
@@ -273,5 +281,53 @@ else
     echo "note: and use host firewall rules if needed (infra/coredns/README.md)."
   fi
 fi
+
+# AC-3 mode (a): public names are forwarded upstream by the lab DNS (retries; an offline runner
+# is reported loudly, never silently skipped).
+pub=""
+for _ in $(seq 1 10); do
+  pub=$(answers example.com A)
+  [ -n "$pub" ] && break
+  sleep 2
+done
+if [ -n "$pub" ]; then ok "AC-3a example.com answered through the lab DNS: $(printf '%s' "$pub" | tr '\n' ' ')"
+elif client lab-dns nslookup -type=A example.com 1.1.1.1 >/dev/null 2>&1; then
+  bad "AC-3a example.com not answered by the lab DNS although the internet is reachable"
+else
+  echo "NOTICE AC-3a SKIPPED: this runner has no internet access (upstream 1.1.1.1 unreachable)"
+fi
+
+# AC-3 mode (b): COREFILE=Corefile.zone-only serves lab names and gives no answer for public ones.
+zone_subnet=172.31.56.0/24
+zone_ip=172.31.56.2
+cleanup_zone
+if docker network create --subnet "$zone_subnet" "$zone_net" >/dev/null &&
+  docker run -d --name "$zone_srv" --network "$zone_net" --ip "$zone_ip" \
+    --user 65532:65532 --read-only --tmpfs /tmp --cap-drop ALL \
+    --security-opt no-new-privileges:true --sysctl net.ipv4.ip_unprivileged_port_start=0 \
+    --memory 64m --pids-limit 100 \
+    -e COREFILE=Corefile.zone-only -e "DNS_ALLOWED_CIDR=$zone_subnet" -e "DNS_UPSTREAM=1.1.1.1 9.9.9.9" \
+    -v "$PWD/infra/coredns/conf:/etc/coredns:ro" \
+    -v "$PWD/infra/coredns/rendered:/etc/coredns-rendered:ro" \
+    --entrypoint /bin/sh "$coredns_image" -c \
+    'sed -e "s|@DNS_ALLOWED_CIDR@|$DNS_ALLOWED_CIDR|g" -e "s|@DNS_UPSTREAM@|$DNS_UPSTREAM|g" "/etc/coredns/$COREFILE" > /tmp/Corefile && exec /coredns -conf /tmp/Corefile' \
+    >/dev/null; then
+  got=""
+  for _ in $(seq 1 15); do
+    got=$(client "$zone_net" nslookup -type=A ca.lab.internal "$zone_ip" 2>&1 |
+      awk '/^Name:/ {seen=1; next} seen && /^Address/ {print $NF}' || true)
+    [ "$got" = "$ipv4" ] && break
+    sleep 1
+  done
+  if [ "$got" = "$ipv4" ]; then ok "AC-3b zone-only mode answers ca.lab.internal"; else bad "AC-3b zone-only mode: ca.lab.internal = '${got}', want $ipv4"; fi
+  out=$(client "$zone_net" nslookup -type=A example.com "$zone_ip" 2>&1 || true)
+  if printf '%s' "$out" | grep -qiE 'refused|NXDOMAIN|can.t find' || ! printf '%s' "$out" | grep -q '^Name:'; then
+    ok "AC-3b zone-only mode gives no answer for example.com"
+  else bad "AC-3b zone-only mode answered a public name: $(printf '%s' "$out" | tr '\n' ' ')"; fi
+else bad "AC-3b could not start the zone-only instance"; fi
+cleanup_zone
+if [ -z "$(docker ps -aq --filter "name=$zone_srv")" ] && ! docker network inspect "$zone_net" >/dev/null 2>&1; then
+  ok "AC-3b throw-away zone-only resources removed"
+else bad "AC-3b zone-only resources were not removed"; fi
 
 exit "$fail"
