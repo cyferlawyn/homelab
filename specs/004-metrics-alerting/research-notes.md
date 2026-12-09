@@ -1,7 +1,7 @@
 # Research notes 004 (plan task T1 spike)
 Spec: ./spec.md · Plan: ./plan.md · Run date: 2026-12-09
 
-Status: **partial**. Items (1), (4) and parts of (5) are verified. Items (2), (3), (6) and the TLS part of (5) need actions the implementer agent may not run (host network, host bind mounts outside the workspace, `openssl`, a throw-away certificate). They are listed under "Open" with the exact commands for a human or a run with those permissions.
+Status: **partial**. Items (1), (2), (4), (5), (6) are verified. Item (3) (cAdvisor) could not be completed and a container-metrics-source decision is open (see "NEEDS CLARIFICATION"). The agent verified (1), (4) and parts of (5); a human verified the rest on Docker Desktop 29.10.1 (Windows, WSL2), where "host" means Docker Desktop's VM. Results are measured unless marked "untested".
 
 ## (1) Images resolve; digests
 All six names resolve (`docker pull` succeeded on 2026-12-09), including the unverified `quay.io/prometheus/alertmanager` and `quay.io/prometheus/node-exporter`. `mon-tls` reuses the Caddy digest already pinned in `docs/stack.md`/plan.
@@ -18,23 +18,58 @@ All six names resolve (`docker pull` succeeded on 2026-12-09), including the unv
 
 Command: `docker pull -q <image>` then `docker image ls --digests`. These are the index digests as listed by the local engine; T4/T5 write them into compose files.
 
+## (2) node-exporter on the `lab-mon` gateway: works
+`docker network create --internal --subnet 172.31.54.0/24`, then node-exporter v1.13.1 with `--network host --web.listen-address=172.31.54.1:9100`. The gateway address exists as soon as the network exists. A container on the internal network fetched `/metrics`. No FR-2 change needed.
+
+**Exposure finding (document under FR-12):** the listener was **not** reachable from containers on `lab-pki` / `lab-backend` (both internal: "Network is unreachable"), but **was** reachable from a container on the default bridge. "LAN-only" therefore means "not reachable from outside the host"; other non-internal containers on the host can reach it.
+
+## (3) cAdvisor v0.61.1: not verified on this platform
+- Without the Docker socket (unprivileged, read-only root mount, `--docker_only=true`) it reports only the host root `/`: no per-container series, no `container_label_com_docker_compose_service`. FR-3 (per Compose service) therefore **needs the socket regardless**, so NFR-3's socket exception from human decision (2) applies even though cAdvisor runs unprivileged.
+- With the socket, the Docker factory still fails to register: `unable to create containerd client ... containerd.sock`. Docker 29 uses the containerd image store, so cAdvisor also needs the containerd socket. Docker Desktop's VM does not expose a usable one.
+- **Untested:** whether mounting `/run/containerd/containerd.sock` is enough on a real Linux host; the stopped-container expression `time() - container_last_seen{container_label_com_docker_compose_service="hello"} > 60` (`absent_over_time` is the alternative).
+
 ## (4) step-ca metrics
 Already working: `infra/step-ca/ca.json.tmpl` sets `"metricsAddress": ":9100"` and `infra/step-ca/README.md` records it was verified in spec 001 (`step_ca_x509_signed_total`, `step_ca_uptime_seconds`, plain HTTP on `lab-pki`). **Consequence:** T5 needs no `ca.json.tmpl` change; Prometheus scrapes `step-ca:9100` over `lab-pki` (plaintext, internal; to be listed among the documented plaintext hops) and the `ca` blackbox probe of `https://ca.lab.internal:9000/health` still provides `probe_success{job="ca"}` and the CA certificate expiry. No spec change needed.
 
-## (5) Mailpit (partly)
-From `mailpit --help` (v1.34.1, no container run needed):
-- Message cap: `-m, --max <n>` (default 500), env equivalent `MP_MAX_MESSAGES`. Confirmed.
-- SMTP TLS: `--smtp-tls-cert` / `--smtp-tls-key` (STARTTLS), plus `--smtp-require-starttls`. Present. Mailpit logs `TLS certificate not found or readable` and exits when the files are missing at start, so the `mailpit` service must wait for `mon-tls` to be healthy (`depends_on: condition: service_healthy`).
-- Readiness: the image has a `mailpit readyz` subcommand, usable as the healthcheck (`["CMD", "/mailpit", "readyz"]`; the exact binary path is to be confirmed on first run). The image is minimal, so no `wget`/`curl` for a healthcheck.
-- Metrics: `--enable-prometheus true|<ip:port>` exists, so Mailpit can be scraped directly (via `mon-tls`) instead of probed.
-- `--allowed-hosts` exists (Host header allowlist, DNS-rebinding mitigation); T4 should set it to the ingress names.
-- Not verified: renewal pickup of rotated certificate files (the flag help does not say; Mailpit may read them only at start), the `/api/v1/search` path and a real STARTTLS handshake with a lab-CA certificate. A throw-away certificate could not be created because the agent was denied `openssl req`.
+## (5) Mailpit v1.34.1: works, with surprises
+From `mailpit --help` and a human run:
+- Message cap: `-m, --max <n>` (default 500), env `MP_MAX_MESSAGES`.
+- Healthcheck: `["CMD", "/mailpit", "readyz"]` is valid (exit 0). The image is minimal (no `wget`/`curl`).
+- STARTTLS with a lab-CA leaf (issued with `scripts/pki-issue-manual.sh`) verified against the lab root, chain and hostname. `--smtp-require-starttls` refuses plain SMTP (`530 5.7.0 Must issue a STARTTLS command first`).
+- Missing cert files at start: logs `TLS certificate not found or readable` and exits, so `mailpit` must wait for `mon-tls` to be healthy (`depends_on: condition: service_healthy`).
+- A message sent over verified STARTTLS was found via `/api/v1/search?query=subject:"..."`. Response keys: `total`, `count`, `messages_count`, `messages_unread`, `start`, `tags`, `messages`.
+- `--enable-prometheus 0.0.0.0:9090` serves `mailpit_messages`, `mailpit_smtp_accepted_total`, `mailpit_smtp_rejected_total` etc. Counters lag by a few seconds.
+- **`read_only: true` makes Mailpit exit at start** (`[db] open /tmp/mailpit-....db: read-only file system`).
+- **Certificate renewal is not picked up.** Replaced cert/key files were not served after 35 s; `SIGHUP` kills the container. Only a restart loads the new certificate.
+- Warns without `--allowed-hosts` / `--ui-auth-file`.
 
-## Open (need a run with permissions the agent lacks)
-- (2) node-exporter on the `lab-mon` gateway address. Needs `network_mode: host`, which the agent rules forbid in this run. Command: `docker network create --internal --subnet 172.31.54.0/24 t1mon`, check `ip -4 -o addr` shows `172.31.54.1`, run node-exporter with `--network host --web.listen-address=172.31.54.1:9100`, then `curl http://172.31.54.1:9100/metrics` and a container on `t1mon` reaching it. If the gateway address is absent, document the fallback and open a spec PR for FR-2.
-- (3) cAdvisor unprivileged, with and without the Docker socket, and the stopped-container expression. Needs host bind mounts (`/sys`, `/var/lib/docker`, `/dev/disk`) outside the workspace. Candidate expression to test: `time() - container_last_seen{container_label_com_docker_compose_service="hello"} > 60` (series disappear after cAdvisor's housekeeping; `absent_over_time` is the alternative).
-- (5, rest) Mailpit STARTTLS with a lab-CA leaf, certificate renewal pickup, `/api/v1/search?query=...` response shape.
-- (6) Caddy obtaining per-name ACME http-01 certificates for `*.mon.lab.internal` with `lab-pki` aliases. Not run; it depends on the full compose stack (T4's `mon-tls`), pattern identical to the spec 003 ingress which is already verified.
+## (6) Caddy http-01 for `*.mon.lab.internal`: works
+Throw-away Caddy (same pinned image, same `lab_tls` ACME issuer as spec 003, read-only, `cap_drop: ALL` + `NET_BIND_SERVICE`) on `lab-pki` with network aliases `prom.mon.lab.internal` and `am.mon.lab.internal` obtained a certificate per name from step-ca. A client on `lab-pki` got HTTP 200 and `ssl_verify_result=0` against the lab root, without `-k`. These names are not in `infra/coredns/records.txt`.
+
+## Runner-up check (research.md candidate B)
+VictoriaMetrics + vmalert does not address the cAdvisor problem (it scrapes the same exporters) and has no size-based retention in the OSS build: `-help` of `victoriametrics/victoria-metrics:v1.158.0` shows `-retentionPeriod` only, no `-retention.maxDiskSpaceUsageBytes`, so AC-8's hard cap would not be met. **Recommendation: keep candidate A (Prometheus + Alertmanager) and Mailpit.** The tool selection is unchanged.
+
+## NEEDS CLARIFICATION: container metrics source (cAdvisor vs Telegraf Docker input)
+For the human to decide; the selection has not been changed. Evidence:
+
+**cAdvisor v0.61.1** (see (3)): needs the Docker socket for per-service series even when unprivileged, and on Docker 29 (containerd image store) also the containerd socket plus host mounts (`/`, `/sys`, `/var/lib/docker`, `/dev/disk`). Not working on Docker Desktop; real-Linux behaviour and the `container_last_seen` expression are untested. Native Prometheus metric names.
+
+**Telegraf 1.40.4** (`telegraf:alpine`, digest `sha256:cf86d98a43dc341ef551f0ed9e7d0e77363ef8be1de2fb6de4fb4103fb415da1`) with `[[inputs.docker]]` and `[[outputs.prometheus_client]]`, tested:
+- Runs non-root (`--user 100:101 --group-add <docker gid>`), `read_only`, `cap_drop: ALL`, with only the Docker socket mounted read-only. No `/`, `/sys`, `/var/lib/docker`, `/dev/disk` or containerd mounts. The default entrypoint fails with `cap_drop: ALL`; `--user` skips it.
+- Per Compose service (label `com.docker.compose.service` via `docker_label_include`): `docker_container_cpu_usage_percent`, `docker_container_mem_usage`, `docker_container_status_restart_count`, `..._pid`, `..._uptime_ns`, `..._exitcode`.
+- Stopped containers (`container_state_include` with all states): after `docker stop` a series with `container_status="exited"` and exit code 137 appears; the `running` series disappears after `expiration_interval` (60 s). After restart the stale `exited` series lingers until that interval ends, so alert rules must key on the **absence of the `running` series per service**, not on the presence of an `exited` one.
+- Trade-offs: outside the Prometheus ecosystem (different metric names); still root-equivalent on the host through the socket (a read-only bind mount does not restrict the API). A socket proxy limited to read-only container queries would reduce that; **untested**.
+
+## Consequences for T4/T5
+- Mailpit: `tmpfs: /tmp` (or a writable `--database` path) because of `read_only: true`; **restart `mailpit` on certificate renewal** (no reload support); `--allowed-hosts` set to the ingress names; healthcheck `/mailpit readyz`; `depends_on` `mon-tls` healthy.
+- DNS: add `prom.mon.lab.internal`, `am.mon.lab.internal` (and any other `*.mon.lab.internal` names) to `infra/coredns/records.txt`.
+- FR-12: document the node-exporter exposure note from (2).
+- NFR-3: Docker socket exception applies to the container metrics source whichever is chosen.
+- Container-metrics alert rules depend on the open decision above.
+
+## Still unverified
+- cAdvisor on a real Linux host (with the containerd socket) and the `container_last_seen` stopped-container expression.
+- The read-only Docker socket proxy idea for Telegraf.
 
 ## Deviations
-None found so far. No spec or plan change is required by the verified items.
+No spec or plan change is required by the verified items. The open container-metrics-source decision may require one once the human decides.
