@@ -34,7 +34,7 @@ Note: the spec's `sample.lab.internal` in the ACs is served as `hello.lab.intern
   - Depends on: T3
   - Done when: the script passes on `docker compose config --format json` asserting for `ingress` and `hello`: healthcheck, `restart`, `logging.driver`, image pinned by tag and `@sha256`, no `latest`; no service other than `ingress`, `coredns`, `pki-sample` has `ports`; `ingress` publishes only 80 and 443 on `INGRESS_BIND_ADDR`; `Caddyfile` contains only global options, the HTTP redirect and the `import` line; `ss -lnt` and `docker port ingress` show 80/443 only on that address (no wildcard) where checkable; `git ls-files` has no `.env` and only `*.example` host input; negative tests (an unpinned or `latest` image, a wildcard publish) make it fail; `shellcheck` clean.
 
-- [ ] T6 Reload script and route-addition test
+- [x] T6 Reload script and route-addition test
   - Files: `scripts/ingress-reload.sh`, `scripts/ingress-smoke.sh` (new test steps), `infra/coredns/records.txt` (permanent `route-test.lab.internal` or temporary, decided here and noted in the PR)
   - Covers: AC-6, AC-7, FR-7
   - Depends on: T4 (T1 findings)
