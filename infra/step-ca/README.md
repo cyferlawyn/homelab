@@ -33,6 +33,11 @@ The root key and its password live in `PKI_OFFLINE_DIR` (`root_ca.key`, `root_ca
 
 Losing the root key means a new root and re-trusting all clients.
 
+## Metrics and image updates
+
+- **Metrics (spec 001, NFR-4, desirable):** step-ca 0.30.2 serves Prometheus metrics on `:9100` (`metricsAddress` in `ca.json.tmpl`), plain HTTP, only on the internal `lab-pki` network; no host port is published. Verified with `docker exec step-ca wget -qO- http://localhost:9100/metrics` (e.g. `step_ca_x509_signed_total`, `step_ca_uptime_seconds`). A later observability spec can scrape `step-ca:9100` by joining `lab-pki`. Issuance and renewal events are also in the container logs.
+- **Advisory/image watch:** `.github/dependabot.yml` proposes updates for the pinned images (tag and digest) in `infra/step-ca` and `infra/pki-sample` weekly. The `smallstep/step-cli` image is pinned in `scripts/pki-*.sh`, which Dependabot does not read; bump it by hand together with `docs/stack.md`. Also watch the [step-ca security advisories](https://github.com/smallstep/certificates/security/advisories).
+
 ## Intermediate rotation
 
 Use this when the intermediate key may be compromised or the intermediate nears expiry. There is no CRL/OCSP (spec 001, NFR-7), so rotation plus short-lived leaves is the recovery path. The **root certificate does not change**, so no client needs to re-trust anything.
