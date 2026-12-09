@@ -1,0 +1,64 @@
+# promtool unit tests for service-down.rules.yml (thresholds from .env.example defaults: MON_DOWN_FOR=2m).
+# Run through scripts/monitoring-render.sh first; see infra/monitoring/README.md.
+rule_files:
+  - ../rendered/rules/service-down.rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'up{job="hello", instance="hello.lab.internal:443"}'
+        values: "1 1 0x10"
+      - series: 'up{job="ok", instance="ok.lab.internal:443"}'
+        values: "1x12"
+      # Monitoring components are covered by monitoring-self, not by TargetDown.
+      - series: 'up{job="node-exporter", instance="node.mon.lab.internal:443"}'
+        values: "0x12"
+      - series: 'probe_success{job="ca", instance="https://ca.lab.internal:9000/health"}'
+        values: "1 1 0x10"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: TargetDown
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: TargetDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: hello
+              instance: hello.lab.internal:443
+            exp_annotations:
+              summary: "Target hello (hello.lab.internal:443) is down"
+              description: "Prometheus could not scrape hello.lab.internal:443 (job hello) for 2m."
+      - eval_time: 6m
+        alertname: ProbeFailed
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: ca
+              instance: https://ca.lab.internal:9000/health
+            exp_annotations:
+              summary: "Probe of https://ca.lab.internal:9000/health fails"
+              description: "The blackbox probe ca of https://ca.lab.internal:9000/health has failed for 2m."
+
+  - interval: 1m
+    input_series:
+      # hello stops (series goes stale after 3 minutes); web keeps running.
+      - series: 'docker_container_status_uptime_ns{com_docker_compose_service="hello", container_status="running"}'
+        values: "1 1 1 stale"
+      - series: 'docker_container_status_uptime_ns{com_docker_compose_service="web", container_status="running"}'
+        values: "1x12"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: ContainerDown
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: ContainerDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              com_docker_compose_service: hello
+            exp_annotations:
+              summary: "Container of service hello is not running"
+              description: "No running container of Compose service hello for 2m."

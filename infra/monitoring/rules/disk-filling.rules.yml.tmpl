@@ -1,0 +1,25 @@
+groups:
+  - name: disk-filling
+    interval: @MON_EVAL_INTERVAL@
+    rules:
+      - alert: DiskUsageHigh
+        expr: |
+          (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*"}
+             / node_filesystem_size_bytes{fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*"})
+          > @MON_DISK_USED_RATIO@
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Filesystem {{ $labels.mountpoint }} on {{ $labels.instance }} is more than @MON_DISK_USED_RATIO@ used"
+          description: "{{ $labels.mountpoint }} ({{ $labels.device }}) exceeds the used-space ratio @MON_DISK_USED_RATIO@."
+
+      - alert: DiskFillingUp
+        expr: |
+          predict_linear(node_filesystem_avail_bytes{fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*"}[6h], @MON_DISK_PREDICT_HOURS@ * 3600) < 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Filesystem {{ $labels.mountpoint }} on {{ $labels.instance }} is predicted to fill within @MON_DISK_PREDICT_HOURS@ hours"
+          description: "Based on the last 6 hours, {{ $labels.mountpoint }} ({{ $labels.device }}) runs out of space within @MON_DISK_PREDICT_HOURS@ hours."

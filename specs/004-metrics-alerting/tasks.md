@@ -16,7 +16,7 @@ Prerequisite: specs 001, 002 and 003 are implemented (CA, DNS, ingress, `hello` 
   - Depends on: T1
   - Done when: `git check-ignore infra/monitoring/rendered/x .env` matches; `git ls-files` lists `.env.example` and no `.env` or rendered files; `scripts/dns-smoke.sh` still passes with the new records; `yamllint .` clean.
 
-- [ ] T3 Render and reload scripts, rule templates and rule unit tests
+- [x] T3 Render and reload scripts, rule templates and rule unit tests
   - Files: `scripts/monitoring-render.sh`, `scripts/monitoring-reload.sh`, `infra/monitoring/prometheus.yml`, `infra/monitoring/alertmanager.yml.tmpl`, `infra/monitoring/rules/*.rules.yml.tmpl` (service-down, cert-expiry, disk-filling, monitoring-self incl. `Watchdog`), `infra/monitoring/tests/*.test.yml` (promtool unit tests: disk threshold and prediction, service down, cert expiry, self-monitoring)
   - Covers: AC-6, AC-9 (mechanism), AC-11 (render rejects `insecure_skip_verify` and `tls_config` without `ca_file`), AC-15, FR-6, FR-9, NFR-7, NFR-8
   - Depends on: T1

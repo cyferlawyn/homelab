@@ -1,0 +1,70 @@
+# promtool unit tests for disk-filling.rules.yml with synthetic series (defaults: 0.85 used, predict 24 h).
+# No disk is filled (AC-6).
+rule_files:
+  - ../rendered/rules/disk-filling.rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  # Threshold: 90 % used fires, 50 % used does not.
+  - interval: 1m
+    input_series:
+      - series: 'node_filesystem_size_bytes{instance="node", mountpoint="/", device="/dev/full", fstype="ext4"}'
+        values: "100000000000x20"
+      - series: 'node_filesystem_avail_bytes{instance="node", mountpoint="/", device="/dev/full", fstype="ext4"}'
+        values: "10000000000x20"
+      - series: 'node_filesystem_size_bytes{instance="node", mountpoint="/data", device="/dev/ok", fstype="ext4"}'
+        values: "100000000000x20"
+      - series: 'node_filesystem_avail_bytes{instance="node", mountpoint="/data", device="/dev/ok", fstype="ext4"}'
+        values: "50000000000x20"
+      # tmpfs is ignored even when full.
+      - series: 'node_filesystem_size_bytes{instance="node", mountpoint="/run", device="tmpfs", fstype="tmpfs"}'
+        values: "100000000x20"
+      - series: 'node_filesystem_avail_bytes{instance="node", mountpoint="/run", device="tmpfs", fstype="tmpfs"}'
+        values: "0x20"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: DiskUsageHigh
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: DiskUsageHigh
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: node
+              mountpoint: /
+              device: /dev/full
+              fstype: ext4
+            exp_annotations:
+              summary: "Filesystem / on node is more than 0.85 used"
+              description: "/ (/dev/full) exceeds the used-space ratio 0.85."
+
+  # Prediction: free space falls 1 GB per minute from 900 GB (about 54 % used at the end), so it is
+  # predicted to hit zero within 24 h although the used ratio stays below the threshold. A flat
+  # series is not predicted to fill.
+  - interval: 1m
+    input_series:
+      - series: 'node_filesystem_size_bytes{instance="node", mountpoint="/", device="/dev/falling", fstype="ext4"}'
+        values: "1000000000000x400"
+      - series: 'node_filesystem_avail_bytes{instance="node", mountpoint="/", device="/dev/falling", fstype="ext4"}'
+        values: "900000000000-1000000000x400"
+      - series: 'node_filesystem_size_bytes{instance="node", mountpoint="/data", device="/dev/flat", fstype="ext4"}'
+        values: "1000000000000x400"
+      - series: 'node_filesystem_avail_bytes{instance="node", mountpoint="/data", device="/dev/flat", fstype="ext4"}'
+        values: "500000000000x400"
+    alert_rule_test:
+      - eval_time: 6h
+        alertname: DiskUsageHigh
+        exp_alerts: []
+      - eval_time: 6h
+        alertname: DiskFillingUp
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: node
+              mountpoint: /
+              device: /dev/falling
+              fstype: ext4
+            exp_annotations:
+              summary: "Filesystem / on node is predicted to fill within 24 hours"
+              description: "Based on the last 6 hours, / (/dev/falling) runs out of space within 24 hours."

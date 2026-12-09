@@ -1,0 +1,21 @@
+groups:
+  - name: cert-expiry
+    interval: @MON_EVAL_INTERVAL@
+    rules:
+      - alert: CertificateExpiringSoon
+        expr: (probe_ssl_earliest_cert_expiry - time()) < @MON_CERT_WARN_DAYS@ * 86400
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Certificate of {{ $labels.instance }} expires within @MON_CERT_WARN_DAYS@ days"
+          description: "The certificate served by {{ $labels.instance }} (probe {{ $labels.job }}) has not been renewed and expires in less than @MON_CERT_WARN_DAYS@ days."
+
+      - alert: CertificateExpiryCritical
+        expr: (probe_ssl_earliest_cert_expiry - time()) < @MON_CERT_CRIT_DAYS@ * 86400
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Certificate of {{ $labels.instance }} expires within @MON_CERT_CRIT_DAYS@ days"
+          description: "The certificate served by {{ $labels.instance }} (probe {{ $labels.job }}) expires in less than @MON_CERT_CRIT_DAYS@ days."
