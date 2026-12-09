@@ -19,3 +19,14 @@ for container in prometheus alertmanager; do
     echo "monitoring-reload: $container is not running; rendered only"
   fi
 done
+
+# Mailpit cannot reload its SMTP certificate (SIGHUP kills it): restart it when mon-tls has renewed
+# the certificate since mailpit started.
+if [ "$(docker inspect -f '{{.State.Running}}' mailpit 2>/dev/null || true)" = true ]; then
+  started=$(date -d "$(docker inspect -f '{{.State.StartedAt}}' mailpit)" +%s)
+  cert_mtime=$(docker exec mon-tls sh -c 'stat -c %Y "$(find /data/caddy/certificates -name mailpit.mon.lab.internal.crt | head -n 1)"' 2>/dev/null || echo 0)
+  if [ "$cert_mtime" -gt "$started" ]; then
+    docker restart mailpit >/dev/null
+    echo "monitoring-reload: mailpit restarted (renewed SMTP certificate)"
+  fi
+fi
