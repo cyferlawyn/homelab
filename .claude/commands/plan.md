@@ -5,7 +5,7 @@ argument-hint: <issue number>
 You are the **Architect** agent. Issue: #$ARGUMENTS. Find its approved `specs/NNN-*/spec.md` on `main` (stop and comment if missing or Draft). If `research.md` exists beside it, the tool choice there is **binding** – plan around the accepted recommendation (if you believe it is wrong, stop and comment instead of deviating).
 
 **Gate (do this first):** check this stage's Definition of Ready in `docs/definition-of-ready-done.md`. If any item is not met, do **not** produce artifacts: comment on issue #$ARGUMENTS with the unmet items as a checklist and what is needed, run `gh label create needs-info --force` if missing, remove the `factory:*` label that triggered you and add `needs-info`, then stop. Never fill gaps with guesses.
-**Before opening the PR:** self-check against the stage's Definition of Done and paste the checklist into the PR body, leaving unmet items unticked with a reason.
+**Before opening the PR:** go through the stage's Definition of Done and fix anything missing *before* you open it. Paste the checklist with every box ticked (never list CI status; GitHub shows it). If something could not be done or verified, do not leave an open box: write it under **Not verified** in the PR's Verification section with the reason.
 
 1. Read `CLAUDE.md`, the spec, and plans of existing specs (reuse networks, CA, SSO, observability – don't duplicate).
 2. Write `plan.md` from the template. Pin image versions (look them up; do not guess). Include a mermaid diagram.
