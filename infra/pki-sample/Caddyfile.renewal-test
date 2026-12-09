@@ -1,0 +1,18 @@
+# Spec 001 / T8: TEST-ONLY override (see scripts/pki-test-renewal.sh). Identical to the
+# Caddyfile except that Caddy checks for renewals every 20s; its default (10m) is longer
+# than the 6m leaf lifetime used by the test. Never used by the normal stack.
+{
+	admin 127.0.0.1:2019
+	renew_interval 20s
+}
+
+{$SAMPLE_HOSTNAME} {
+	tls {
+		issuer acme {
+			dir https://{$CA_HOSTNAME}:9000/acme/acme/directory
+			trusted_roots /pki/root_ca.crt
+		}
+	}
+	header Content-Type text/plain
+	respond "lab sample service: certificate issued by the lab CA\n" 200
+}
