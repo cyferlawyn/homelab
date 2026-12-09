@@ -104,7 +104,9 @@ B is a credible second, but not close enough to call a tie on current evidence.
 - **ACME for Prometheus/Alertmanager/Mailpit**: no native ACME confirmed; plan must choose a sidecar or the spec 003 proxy.
 - Exit: Prometheus-format scrape config and rules are read by VictoriaMetrics (`-promscrape.config` and vmalert rules verified), so moving to B is mostly an image swap. Alertmanager is receiver-agnostic, so replacing Mailpit is a config change.
 
-## Open questions for the human
-1. Accept Mailpit as the local receiver (alerts as emails in its UI/API), or prefer a push channel such as ntfy (needs verification first)?
-2. If cAdvisor cannot run unprivileged, is a documented, narrowly scoped exception to NFR-3 acceptable?
-3. Should the Prometheus UI be exposed on its own `*.lab.internal` name, or only via the spec 003 reverse proxy (not yet implemented)?
+## Decisions from the human (2026-12-09, PR #77)
+1. **Mailpit accepted** as the local alert receiver (alerts as emails in its UI/API). ntfy is not pursued.
+2. **NFR-3 exception accepted** if cAdvisor cannot run unprivileged. The plan must first test minimal read-only mounts, and any exception must be narrowly scoped and documented (AC-17).
+3. **Prometheus UI sits behind the spec 003 reverse proxy**, not on its own `*.lab.internal` name. The plan must depend on spec 003 and must not publish the Prometheus port directly on the host.
+
+Status: Proposed, open questions resolved; ready for review.
