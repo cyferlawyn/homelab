@@ -2,7 +2,7 @@
 Spec: ./spec.md · Plan: ./plan.md · Research: ./research.md · Issue: #24
 Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P] tasks)
 
-- [ ] T1 Validate plan assumptions (spike, no merged infra)
+- [x] T1 Validate plan assumptions (spike, no merged infra)
   - Files: `specs/002-local-dns/research-notes.md` (short findings; only if deviations) – otherwise PR comment
   - Covers: AC-2, AC-6, AC-10 (de-risks)
   - Depends on: none
