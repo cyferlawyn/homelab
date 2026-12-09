@@ -1,5 +1,5 @@
 # Research 002: Local DNS for lab service names
-Spec: ./spec.md   ·   Date: 2026-12-09   ·   Status: Proposed
+Spec: ./spec.md   ·   Date: 2026-12-09   ·   Status: Accepted
 
 ## Context & constraints
 From [spec 002](./spec.md): authoritative `lab.internal` zone in versioned config (FR-2, FR-3), LAN IP from git-ignored input (FR-4), optional forwarding of other names (FR-5), LAN-only bind plus refusal for out-of-range clients (FR-6), offline operation (FR-7), port 53 coexistence (FR-8), healthcheck/log driver/pinned image (NFR-3), metrics desirable (NFR-4), small footprint (NFR-6), open source (NFR-7).
@@ -56,7 +56,7 @@ Access date for all sources below: 2026-12-09. Anything not fetched is marked `u
 | Observability (2) | 5 | 2 | 3 | 4 |
 | Forwarding flexibility (3) | 5 | 4 | 3 | 5 |
 | License/exit (2) | 5 | 4 | 5 | 3 |
-| **Weighted total (max 145)** | **135** | **115** | **108** | **86** |
+| **Weighted total (max 145)** | **133** | **109** | **110** | **86** |
 
 Notes on scores:
 - CoreDNS: behaviour is one Corefile, so config-as-code, access control (`bind` plus `acl`) and flexibility (`forward` is optional, giving mode (a) or (b) from one image) all score high. It loses a point on footprint (Go binary, larger than dnsmasq) and one on packaging (no official-image badge seen).
@@ -70,7 +70,7 @@ Notes on scores:
 - BIND9, Knot, PowerDNS: not evaluated in depth; heavier authoritative servers than one static zone needs (rationale only, not scored or sourced).
 
 ## Recommendation
-**CoreDNS**, confidence **medium-high**. It is the only candidate that meets all three hard requirements from one small file: versioned records (`hosts` or `file`), a bind address, and source-range REFUSED (`acl`). It also exposes Prometheus metrics for later observability work. dnsmasq is a close second on simplicity but loses on image provenance and an unconfirmed per-source refusal.
+**CoreDNS**, confidence **medium-high**. It is the only candidate that meets all three hard requirements from one small file: versioned records (`hosts` or `file`), a bind address, and source-range REFUSED (`acl`). It also exposes Prometheus metrics for later observability work. dnsmasq (109) and Unbound (110) are effectively tied for second, 23 to 24 points behind. dnsmasq is the simplest option but loses on image provenance and an unconfirmed per-source refusal; Unbound is the wrong shape (resolver, not zone host).
 
 Direction for the plan (not a decision): publish port 53 on the lab LAN IP only; serve `lab.internal` from the `hosts` or `file` plugin; apply `acl` to the catch-all zone; default to FR-5 mode (a) with a configurable upstream `forward`, since it needs the fewest router changes. The plan must settle how the LAN IP (FR-4) gets into the records, since a hosts file does not expand environment variables: a small render step, or the Corefile `{$VAR}` syntax (`unverified`).
 
@@ -85,6 +85,7 @@ Direction for the plan (not a decision): publish port 53 on the lab LAN IP only;
 - `unverified` facts above (release years, licenses, Corefile variable syntax) need checking in the plan.
 - Exit: records are plain data in git, so moving to dnsmasq or another server is a mechanical conversion; clients only see an IP.
 
-## Open questions for the human
-1. Accept CoreDNS, or prefer dnsmasq (smaller, but requires owning an image build)?
-2. Confirm the plan may default to forwarding mode (a) (lab DNS forwards public names to a configurable upstream).
+## Decisions by the human
+Approved by @cyferlawyn in the PR #33 review, 2026-12-09:
+1. **CoreDNS accepted** (dnsmasq, which would need an own image build, not preferred).
+2. **Forwarding mode (a) confirmed** as the plan's default: lab DNS forwards public names to a configurable upstream.
