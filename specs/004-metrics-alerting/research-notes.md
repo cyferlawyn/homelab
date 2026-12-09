@@ -1,7 +1,7 @@
 # Research notes 004 (plan task T1 spike)
 Spec: ./spec.md · Plan: ./plan.md · Run date: 2026-12-09
 
-Status: **partial**. Items (1), (2), (4), (5), (6) are verified. Item (3) (cAdvisor) could not be completed and a container-metrics-source decision is open (see "NEEDS CLARIFICATION"). The agent verified (1), (4) and parts of (5); a human verified the rest on Docker Desktop 29.10.1 (Windows, WSL2), where "host" means Docker Desktop's VM. Results are measured unless marked "untested".
+Status: **partial**. Items (1), (2), (4), (5), (6) are verified. Item (3) (cAdvisor) could not be completed; the human decided on Telegraf (see "RESOLVED"). The agent verified (1), (4) and parts of (5); a human verified the rest on Docker Desktop 29.10.1 (Windows, WSL2), where "host" means Docker Desktop's VM. Results are measured unless marked "untested".
 
 ## (1) Images resolve; digests
 All six names resolve (`docker pull` succeeded on 2026-12-09), including the unverified `quay.io/prometheus/alertmanager` and `quay.io/prometheus/node-exporter`. `mon-tls` reuses the Caddy digest already pinned in `docs/stack.md`/plan.
@@ -49,8 +49,8 @@ Throw-away Caddy (same pinned image, same `lab_tls` ACME issuer as spec 003, rea
 ## Runner-up check (research.md candidate B)
 VictoriaMetrics + vmalert does not address the cAdvisor problem (it scrapes the same exporters) and has no size-based retention in the OSS build: `-help` of `victoriametrics/victoria-metrics:v1.158.0` shows `-retentionPeriod` only, no `-retention.maxDiskSpaceUsageBytes`, so AC-8's hard cap would not be met. **Recommendation: keep candidate A (Prometheus + Alertmanager) and Mailpit.** The tool selection is unchanged.
 
-## NEEDS CLARIFICATION: container metrics source (cAdvisor vs Telegraf Docker input)
-For the human to decide; the selection has not been changed. Evidence:
+## RESOLVED: container metrics source = Telegraf Docker input
+Decided by the human on PR #106 (2026-12-09): Docker Desktop on WSL2 is the default deployment, so cAdvisor is dropped and Telegraf's downsides are accepted. Plan, tasks, research decision 4, ADR 0004 and `docs/stack.md` are amended. Evidence:
 
 **cAdvisor v0.61.1** (see (3)): needs the Docker socket for per-service series even when unprivileged, and on Docker 29 (containerd image store) also the containerd socket plus host mounts (`/`, `/sys`, `/var/lib/docker`, `/dev/disk`). Not working on Docker Desktop; real-Linux behaviour and the `container_last_seen` expression are untested. Native Prometheus metric names.
 
@@ -65,11 +65,12 @@ For the human to decide; the selection has not been changed. Evidence:
 - DNS: add `prom.mon.lab.internal`, `am.mon.lab.internal` (and any other `*.mon.lab.internal` names) to `infra/coredns/records.txt`.
 - FR-12: document the node-exporter exposure note from (2).
 - NFR-3: Docker socket exception applies to the container metrics source whichever is chosen.
-- Container-metrics alert rules depend on the open decision above.
+- Container-metrics alert rules key on the absence of the `running` Telegraf series per service (plan, rules).
 
-## Still unverified
-- cAdvisor on a real Linux host (with the containerd socket) and the `container_last_seen` stopped-container expression.
-- The read-only Docker socket proxy idea for Telegraf.
+## Still unverified (T5 checks)
+- Prometheus label names for Telegraf (`com_docker_compose_service` assumed), the Telegraf healthcheck command, whether the digest measured on `telegraf:alpine` equals the `1.40.4-alpine` tag, the host-specific Docker socket group id.
+- The read-only Docker socket proxy idea for Telegraf (possible hardening follow-up).
+- cAdvisor on a real Linux host is no longer pursued.
 
 ## Deviations
-No spec or plan change is required by the verified items. The open container-metrics-source decision may require one once the human decides.
+The spec needs no change (NFR-3 and AC-17 name no tool and allow documented exceptions). The plan, tasks, research decision 4, ADR and stack inventory were amended for Telegraf in this PR at the human's explicit request, instead of a separate PR. T1 stays unticked until the human confirms it is done.
