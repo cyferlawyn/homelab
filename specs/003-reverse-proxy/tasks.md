@@ -70,7 +70,7 @@ Note: the spec's `sample.lab.internal` in the ACs is served as `hello.lab.intern
   - Depends on: T3
   - Done when: `.github/dependabot.yml` lists both directories and `yamllint` passes; if digest-pinned `image:` lines are not covered by the ecosystem, the README states the manual update procedure instead.
 
-- [ ] T12 Capability close-out
+- [x] T12 Capability close-out
   - Files: `docs/stack.md`, `specs/003-reverse-proxy/spec.md` (Status), top-level `README.md`
   - Covers: AC-1 to AC-15 (final verification)
   - Depends on: T4–T11
