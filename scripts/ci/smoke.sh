@@ -55,3 +55,11 @@ if [ -x scripts/dns-smoke.sh ]; then
     exit 1
   fi
 fi
+
+# Spec 003: ingress assertions (AC-1, 2, 3, 5, 8, 12, 15). Restarts the stack (down/up) at the end.
+if [ -x scripts/ingress-smoke.sh ]; then
+  if ! ./scripts/ingress-smoke.sh; then
+    dump
+    exit 1
+  fi
+fi
