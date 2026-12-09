@@ -102,8 +102,8 @@ TLS: the plan can terminate TLS in VictoriaLogs with `-tlsCertFile` using a cert
 - Journald host collection may need a host-side unit (`systemd-journal-upload`), which clashes with the "everything in Compose" rule unless a container-based journal source works.
 - Exit: ingestion uses standard protocols (Elasticsearch bulk, Loki push, journald upload), so replacing the store means re-pointing the collector; stored logs are short-lived (7 days) and no long-term archive is required, so migration cost is low.
 
-## Open questions for the human
-1. Accept a short collector spike in the plan (Alloy versus Vector `file`/`journald`), with Loki + Alloy + Grafana as the fallback if it fails?
-2. Is the Docker socket (read-only mount) acceptable if the spike shows only that option meets AC-9, or must the collector use file-path access only?
-3. Should TLS termination wait for the reverse proxy (spec 003) or use an ACME sidecar in this spec, given spec 003 is not yet decided?
-4. Do you want to prefer one vendor family across logs and metrics (spec 004) at the cost of a slightly different score here?
+## Decisions from the human (issue #41)
+1. **Collector spike: accepted.** The plan includes a short spike (Alloy versus Vector `file`/`journald`) with Loki + Alloy + Grafana as the fallback.
+2. **Docker socket: accepted.** A read-only Docker socket mount is allowed if only that option meets AC-9. NFR-2 must still justify it in the plan.
+3. **TLS: use the reverse proxy** (spec 003), which is now available. No ACME sidecar in this spec.
+4. **Vendor family: no preference.** Choose per tool on merit, as long as interoperability with the metrics stack (spec 004) is not affected. This removes the vendor-family trigger from "What would change this decision".
