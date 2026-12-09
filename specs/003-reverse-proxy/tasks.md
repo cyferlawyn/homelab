@@ -16,7 +16,7 @@ Note: the spec's `sample.lab.internal` in the ACs is served as `hello.lab.intern
   - Depends on: T1
   - Done when: with two example route files under `infra/*/ingress.caddy`, `scripts/ingress-render.sh` writes `infra/ingress/rendered/routes.d/*.caddy` and `rendered/compose.aliases.yaml` (one `lab-pki` alias per name) atomically and idempotently; it rejects a site address outside `*.lab.internal`, a wildcard site, and a name missing from `records.txt` with a non-zero exit; it warns when `INGRESS_BIND_ADDR` differs from `LAB_HOST_IPV4`; `git check-ignore infra/ingress/rendered/routes.d/x.caddy .env` matches; `git ls-files` lists `.env.example` and no `.env` or rendered files; `shellcheck` and `yamllint .` clean.
 
-- [ ] T3 Ingress service, `hello` backend and sample route, with CI hook
+- [x] T3 Ingress service, `hello` backend and sample route, with CI hook
   - Files: `infra/ingress/{compose.yaml,Caddyfile}`, `infra/hello/{compose.yaml,Caddyfile,ingress.caddy}`, `compose.yaml` (add `include:` for the ingress, hello and the rendered alias file as `path: [a, b]`; the render must run first, see `scripts/ci/bootstrap.sh`), `scripts/ci/bootstrap.sh` (append: set `INGRESS_BIND_ADDR` to the runner IP in the CI `.env`, run `scripts/ingress-render.sh`; must leave the existing DNS lines working)
   - Covers: AC-1, AC-2, AC-3, AC-5, AC-12 (service exists), FR-1, FR-2, FR-3, FR-4, FR-5, FR-9, NFR-2, NFR-4
   - Depends on: T2

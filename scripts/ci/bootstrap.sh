@@ -28,3 +28,20 @@ if [ -x scripts/dns-render.sh ]; then
   mv -f .env.ci.tmp .env
   ./scripts/dns-render.sh
 fi
+
+# Spec 003: ingress binds the runner IP (same as DNS); render routes and lab-pki aliases.
+if [ -x scripts/ingress-render.sh ]; then
+  host_ip=$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n 1)
+  if [ -z "$host_ip" ]; then
+    echo "bootstrap: cannot determine the runner's primary IPv4 address" >&2
+    exit 1
+  fi
+  {
+    if [ -f .env ]; then
+      grep -vE '^INGRESS_BIND_ADDR=' .env || true
+    fi
+    echo "INGRESS_BIND_ADDR=$host_ip"
+  } >.env.ci.tmp
+  mv -f .env.ci.tmp .env
+  ./scripts/ingress-render.sh
+fi

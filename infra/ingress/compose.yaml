@@ -1,0 +1,64 @@
+# Spec 003 / T3: TLS ingress (Caddy). Requires infra/step-ca and `scripts/ingress-render.sh`
+# (creates infra/ingress/rendered/, incl. the lab-pki aliases file included by the top-level compose.yaml).
+services:
+  ingress:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    container_name: ingress
+    depends_on:
+      step-ca:
+        condition: service_healthy
+      hello:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    # Binding :80/:443 inside the container (and exec of the caddy binary) needs this capability.
+    cap_add: [NET_BIND_SERVICE]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 100
+    environment:
+      CA_HOSTNAME: ${CA_HOSTNAME:-ca.lab.internal}
+    tmpfs:
+      - /config
+      - /tmp
+    volumes:
+      - ingress-data:/data
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./rendered/routes.d:/etc/caddy/routes.d:ro
+      - ../../pki/certs:/pki:ro
+    ports:
+      - "${INGRESS_BIND_ADDR:-127.0.0.1}:80:80"
+      - "${INGRESS_BIND_ADDR:-127.0.0.1}:443:443"
+    networks:
+      # Route names are added as aliases by rendered/compose.aliases.yaml (ACME http-01).
+      lab-pki: {}
+      lab-edge: {}
+      lab-backend: {}
+    # Healthy only once Caddy has obtained a certificate from the lab CA.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2019/config/ && find /data/caddy/certificates -name '*.crt' | grep -q ."]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  ingress-data:
+
+networks:
+  # Same definitions as the other services (Compose requires each included file to be self-contained).
+  lab-pki:
+    name: lab-pki
+    internal: true
+  lab-edge:
+    name: lab-edge
+  lab-backend:
+    name: lab-backend
+    internal: true
