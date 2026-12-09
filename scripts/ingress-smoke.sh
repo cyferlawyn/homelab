@@ -147,4 +147,91 @@ if docker compose down >/dev/null 2>&1 && docker compose up -d --wait --wait-tim
   checks "after down/up"
 else bad "AC-12 docker compose down/up failed"; fi
 
+# AC-6 / AC-7: add a route with config only. A temporary route file is added, scripts/ingress-reload.sh
+# applies it while a request loop hits the existing route, and no container is recreated or restarted.
+route_name=route-test.lab.internal
+route_dir=infra/route-test
+loop_out=$(mktemp)
+
+# shellcheck disable=SC2329  # invoked through the EXIT trap below
+cleanup_route() {
+  rm -rf "$route_dir" "$loop_out"
+  ./scripts/ingress-reload.sh >/dev/null 2>&1 || true
+}
+trap 'rm -rf "$wrong"; cleanup_route' EXIT
+
+# snapshot: "<name> <id> <startedAt>" for every container of the project.
+snapshot() {
+  docker compose ps -aq | while read -r c; do
+    docker inspect -f '{{.Name}} {{.Id}} {{.State.StartedAt}}' "$c"
+  done | sort
+}
+
+./scripts/dns-render.sh >/dev/null
+before=$(snapshot)
+
+mkdir -p "$route_dir"
+cat >"$route_dir/ingress.caddy" <<'EOF'
+# Temporary route for scripts/ingress-smoke.sh (removed again by the test).
+route-test.lab.internal {
+	import lab_tls
+	respond "route-test ok" 200
+}
+EOF
+
+# Background request loop against the existing route: a new TLS connection per request, ~40 s.
+(docker run --rm --network lab-dns --dns "$dns" --read-only --cap-drop ALL \
+  --security-opt no-new-privileges:true --memory 64m --entrypoint sh \
+  -v "$root:/ca/root_ca.crt:ro" "$client_image" -c '
+    ok=0; bad=0
+    for _ in $(seq 1 160); do
+      if curl -sS --fail --max-time 5 --cacert /ca/root_ca.crt -o /dev/null "https://'"$name"'/" 2>/dev/null; then
+        ok=$((ok + 1)); else bad=$((bad + 1)); fi
+      sleep 0.25
+    done
+    echo "ok=$ok bad=$bad"' >"$loop_out" 2>&1) &
+loop_pid=$!
+sleep 3
+
+if ./scripts/ingress-reload.sh; then ok "AC-6 ingress-reload.sh added $route_name"
+else bad "AC-6 ingress-reload.sh failed"; fi
+if ./scripts/ingress-reload.sh >/dev/null 2>&1; then ok "AC-6 ingress-reload.sh is idempotent"
+else bad "AC-6 second ingress-reload.sh run failed"; fi
+
+# The new name gets its certificate from step-ca (http-01) within seconds; DNS reloads within ~5 s.
+body=""
+for _ in $(seq 1 30); do
+  body=$(curl_client "$root" -sS --fail --max-time 10 "https://$route_name/" 2>&1 || true)
+  [ "$body" = "route-test ok" ] && break
+  sleep 2
+done
+if [ "$body" = "route-test ok" ]; then ok "AC-6 https://$route_name -> 200 over verified TLS"
+else bad "AC-6 https://$route_name: '${body}'"; fi
+
+wait "$loop_pid" || true
+result=$(tail -n 1 "$loop_out")
+if [ "$result" != "" ] && [[ $result =~ ^ok=[0-9]+\ bad=0$ ]] && [ "${result#ok=}" != "0 bad=0" ]; then
+  ok "AC-6 zero failed requests against $name during the reload ($result)"
+else bad "AC-6 request loop during the reload: '${result}'"; fi
+
+after=$(snapshot)
+if [ "$before" = "$after" ]; then ok "AC-6 container ids and start times unchanged"
+else bad "AC-6 containers changed:"$'\n'"$(diff <(echo "$before") <(echo "$after") || true)"; fi
+
+# AC-7: the change touched no tracked ingress configuration (the route file is the only new file).
+changed=$(git status --porcelain -- infra/ingress ':!infra/ingress/rendered' | tr '\n' ' ')
+if [ -z "$changed" ] && [ -z "$(git diff --name-only -- infra/ingress/Caddyfile)" ]; then
+  ok "AC-7 route added without changing infra/ingress/Caddyfile or any tracked ingress file"
+else bad "AC-7 tracked ingress files changed: $changed"; fi
+
+# Remove the temporary route again; the name must stop being served.
+rm -rf "$route_dir"
+./scripts/ingress-reload.sh >/dev/null
+set +e
+curl_client "$root" -sS -o /dev/null --max-time 10 "https://$route_name/" >/dev/null 2>&1
+rc=$?
+set -e
+if [ $rc -ne 0 ]; then ok "AC-6 removed route is no longer served (curl exit $rc)"
+else bad "AC-6 $route_name still served after removal"; fi
+
 exit "$fail"
