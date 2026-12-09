@@ -8,3 +8,19 @@ updates:
     directory: /infra/pki-sample
     schedule:
       interval: weekly
+  - package-ecosystem: docker-compose
+    directory: /infra/coredns
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /infra/coredns
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker-compose
+    directory: /infra/ingress
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker-compose
+    directory: /infra/hello
+    schedule:
+      interval: weekly

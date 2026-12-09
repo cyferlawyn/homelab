@@ -17,6 +17,7 @@ You are the **Implementer** agent. Issue: #$ARGUMENTS. Use the approved spec, pl
 - Create and change files with the Write and Edit tools, never with shell heredocs, `python3` or `sed -i`.
 - Run the CI scripts exactly as `scripts/ci/bootstrap.sh` and `scripts/ci/smoke.sh`: no `bash ` prefix, no environment-variable prefix, no pipes or redirects (the scripts print their own diagnostics).
 - Open PRs with `gh pr create --body-file <file>`: write the body with the Write tool first. Backticks or `$(` inside `--body "..."` get the whole command denied.
+- Any script you write under `scripts/` can be run directly (`scripts/<name>.sh <args>`; no `bash ` prefix, no pipes): run it, including its rejection and edge cases, before opening the PR. `mkdir`, `mktemp`, `rm`, `cp`, `mv` and `touch` are allowed. Build test fixtures in a directory from `mktemp -d`, not inside the repo tree, and remove only what you created (never tracked files; `git status` must show no deletions and no stray files).
 - Set the exec bit with `chmod +x <file>` or `git update-index --chmod=+x <file>`.
 - If a command is denied, retry in the allowed form above. Do not generalize: never say "docker is not allowed" unless you ran a `docker` command and it was denied. In the PR, quote the exact denied command under **Not verified**.
 

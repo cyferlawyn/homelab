@@ -52,7 +52,7 @@ jobs:
           # Accepted risk (see docs/factory.md): Docker and the CI hook scripts let @claude reproduce
           # failing checks (e.g. "@claude dig into why smoke fails") and verify fixes.
           claude_args: >-
-            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(git:*),Bash(gh pr:*),Bash(gh run:*),Bash(gh issue:*),Bash(yamllint:*),Bash(shellcheck:*),Bash(docker:*),Bash(chmod:*),Bash(bash scripts/:*),Bash(scripts/ci/bootstrap.sh:*),Bash(./scripts/ci/bootstrap.sh:*),Bash(scripts/ci/smoke.sh:*),Bash(./scripts/ci/smoke.sh:*),Bash(scripts/pki-bootstrap.sh:*),Bash(./scripts/pki-bootstrap.sh:*)"
+            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(git:*),Bash(gh pr:*),Bash(gh run:*),Bash(gh issue:*),Bash(yamllint:*),Bash(shellcheck:*),Bash(docker:*),Bash(chmod:*),Bash(bash scripts/:*),Bash(scripts/ci/bootstrap.sh:*),Bash(./scripts/ci/bootstrap.sh:*),Bash(scripts/ci/smoke.sh:*),Bash(./scripts/ci/smoke.sh:*),Bash(scripts/pki-bootstrap.sh:*),Bash(./scripts/pki-bootstrap.sh:*),Bash(scripts/*),Bash(./scripts/*),Bash(mkdir:*),Bash(mktemp:*),Bash(rm:*),Bash(cp:*),Bash(mv:*),Bash(touch:*)"
 
       - name: Upload agent transcript
         if: always()

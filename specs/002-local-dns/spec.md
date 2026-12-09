@@ -1,5 +1,5 @@
 # Spec 002: Local DNS for lab service names (*.lab.internal)
-Status: Approved   ·   Issue: #24   ·   Needs research: yes
+Status: Implemented   ·   Issue: #24   ·   Needs research: yes
 
 ## Problem / Motivation
 Lab service names such as `ca.lab.internal` and `sample.lab.internal` currently resolve only inside Docker networks or via `/etc/hosts` on the lab host. Other devices on the home LAN (laptops, phones, other machines) cannot reach lab services by name without per-device hosts-file edits, so the lab is not usable from a client and the trust-install documentation from spec 001 has nothing to point at. The lab needs one versioned place where service names are defined, resolvable by every LAN client, while remaining LAN-only (no public domain, no internet exposure) and working offline.

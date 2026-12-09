@@ -1,0 +1,6 @@
+# Route for the sample backend (spec 003). The hop ingress -> hello is plain HTTP on the
+# internal, egress-less lab-backend network (accepted plaintext hop, NFR-2).
+hello.lab.internal {
+	import lab_tls
+	reverse_proxy hello:8080
+}

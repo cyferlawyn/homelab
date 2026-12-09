@@ -1,0 +1,27 @@
+# Mode (b): only the lab zone is served; the router forwards lab.internal here.
+(guard) {
+  acl {
+    allow net 127.0.0.0/8 @DNS_ALLOWED_CIDR@
+    block
+  }
+}
+
+lab.internal:53 {
+  import guard
+  hosts /etc/coredns-rendered/lab.hosts {
+    reload 5s
+    ttl 300
+  }
+  errors
+  log
+  prometheus :9153
+}
+
+.:53 {
+  import guard
+  # Public names are not served in this mode.
+  template ANY ANY {
+    rcode REFUSED
+  }
+  log
+}

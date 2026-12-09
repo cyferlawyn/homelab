@@ -1,0 +1,29 @@
+# Mode (a): lab zone served locally, everything else forwarded to DNS_UPSTREAM.
+# @DNS_ALLOWED_CIDR@ and @DNS_UPSTREAM@ are filled in from the container environment by the
+# entrypoint (CoreDNS's own {$VAR} would not split space-separated lists into arguments).
+(guard) {
+  acl {
+    allow net 127.0.0.0/8 @DNS_ALLOWED_CIDR@
+    block
+  }
+}
+
+lab.internal:53 {
+  import guard
+  # No fallthrough: lab names never go upstream.
+  hosts /etc/coredns-rendered/lab.hosts {
+    reload 5s
+    ttl 300
+  }
+  errors
+  log
+  prometheus :9153
+}
+
+.:53 {
+  import guard
+  forward . @DNS_UPSTREAM@
+  cache 30
+  errors
+  log
+}

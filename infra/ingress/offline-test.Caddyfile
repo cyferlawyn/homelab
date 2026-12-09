@@ -1,0 +1,14 @@
+# Spec 003 / T8: Caddyfile of the throw-away offline ingress (compose.offline-test.yaml only).
+{
+	admin 127.0.0.1:2019
+}
+
+offline.lab.internal {
+	tls {
+		issuer acme {
+			dir https://{$CA_HOSTNAME}:9000/acme/acme/directory
+			trusted_roots /pki/root_ca.crt
+		}
+	}
+	reverse_proxy hello-offline:8080
+}

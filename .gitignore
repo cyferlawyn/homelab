@@ -8,3 +8,9 @@ pki/*
 pki/secrets/*
 !pki/secrets/*.example
 pki-offline/
+
+# Rendered DNS records contain the host IP (spec 002) – never commit
+infra/coredns/rendered/
+
+# Rendered ingress routes and compose aliases (spec 003) – never commit
+infra/ingress/rendered/

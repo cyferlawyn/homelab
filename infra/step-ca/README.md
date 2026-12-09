@@ -15,6 +15,8 @@ Spec: [001](../../specs/001-internal-ca/spec.md) · Plan: [plan.md](../../specs/
 - `step-ca-init`: one-shot container (same image, runs as root with only `CHOWN`, no network) that makes the fresh `step-ca-db` volume writable for the `step` user, then exits. `step-ca` waits for it.
 - Restart `unless-stopped`; logs use `json-file` (10 MiB x 3).
 
+The lab's web services get their certificates from this CA through the ingress: see [ingress](../ingress/README.md).
+
 ## Bootstrap
 
 1. `cp .env.example .env` and adjust (lifetimes, `PKI_OFFLINE_DIR`).
@@ -70,6 +72,8 @@ scripts/pki-issue-manual.sh appliance.lab.internal [extra-san ...]
 ## Trust the lab root
 
 Clients must trust the **root** certificate (`root_ca.crt`); it is public. Never distribute the intermediate key or the root key.
+
+Lab names such as `ca.lab.internal` resolve through the local DNS service; see [`infra/coredns/README.md`](../coredns/README.md) for client and router setup.
 
 ### Export the root certificate
 
