@@ -26,3 +26,15 @@ The second command should exit 0 and present the leaf and the intermediate.
 ## Using this pattern for another service
 
 Join `lab-pki`, add a network alias for the service name, point an ACME client at the directory URL above, trust `pki/certs/root_ca.crt`, and make sure the CA can reach the client on port 80 (http-01).
+
+## Renewal test (AC-4, AC-5)
+
+`scripts/pki-test-renewal.sh` proves the lifetime is configurable and that renewal is unattended. It is slow (about 6 minutes) and runs from the Nightly workflow via `scripts/ci/nightly.sh`, not from `smoke`.
+
+- It **destroys local state**: tears the stack down with its volumes and regenerates the PKI with `LEAF_LIFETIME=6m`. It refuses to run unless `CI=true` or `CONFIRM_RENEWAL_TEST=1` is set.
+- It layers the test-only override `compose.renewal-test.yaml`, which mounts `Caddyfile.renewal-test` (same as `Caddyfile` plus `renew_interval 20s`). Caddy's default check interval (10m) is longer than the 6m lifetime. The normal stack is unchanged.
+- It passes when the leaf lifetime matches the setting (AC-4) and a new leaf with a different serial is served before the first one expires and still validates against the lab root (AC-5). The lifetime reads about 60s above the configured value; this is the observed result of the PKI setup, not a failure.
+
+```sh
+CONFIRM_RENEWAL_TEST=1 ./scripts/pki-test-renewal.sh
+```
