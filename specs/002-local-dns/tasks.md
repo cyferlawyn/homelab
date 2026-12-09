@@ -14,7 +14,7 @@ Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P]
   - Depends on: T1
   - Done when: with `LAB_HOST_IPV4=192.0.2.10` `scripts/dns-render.sh` writes `infra/coredns/rendered/lab.hosts` atomically with one line per name (plus IPv6 lines only when `LAB_HOST_IPV6` is set), rejects an invalid name or IP with a non-zero exit, and is idempotent; `git check-ignore infra/coredns/rendered/lab.hosts .env` matches; `git ls-files` lists `.env.example` and no `.env` or `lab.hosts`; `shellcheck` and `yamllint .` clean.
 
-- [ ] T3 CoreDNS service with CI bootstrap hook
+- [x] T3 CoreDNS service with CI bootstrap hook
   - Files: `infra/coredns/{Dockerfile,compose.yaml,conf/Corefile,conf/Corefile.zone-only}`, `compose.yaml` (add `include:`), `scripts/ci/bootstrap.sh` (write the CI `.env`: host IP = runner primary address, `DNS_BIND_ADDR` the same, `DNS_ALLOWED_CIDR=172.31.53.0/24`; then run `scripts/dns-render.sh`)
   - Covers: AC-1, AC-10, FR-1, FR-2, FR-5, FR-6, NFR-3
   - Depends on: T2
