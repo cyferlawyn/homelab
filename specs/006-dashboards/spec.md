@@ -1,4 +1,4 @@
-# Spec 004: Dashboards and visualization for metrics and logs
+# Spec 006: Dashboards and visualization for metrics and logs
 Status: Draft   ·   Issue: #42   ·   Needs research: yes
 
 ## Problem / Motivation
@@ -58,10 +58,9 @@ The lab is gaining metrics collection (#40) and centralized logs (#41), but ther
 - Collecting and storing metrics (#40) and logs (#41), the reverse proxy (#39), DNS (#24) and the CA (#3). This spec consumes them.
 
 ## NEEDS CLARIFICATION
-1. **Numbering collision:** open PRs #50 and #51 both use `003`. This spec takes `004`. The maintainer may renumber on merge.
-2. **Dependencies still in flight:** #39 and #40 have draft specs; #41 has none yet. The names and TLS endpoints of the metrics and log stores, and how the proxy publishes a name, are unknown until those are Approved. Should this spec stay Draft until then?
-3. **Certificate scope (FR-6, AC-8):** only certificates issued to running services, or also the root and intermediate? Should expiry data come from the metrics capability (#40), or may this capability require an additional data source for it? (Tool choice is for research; the scope question is for the maintainer.)
-4. **UI edits (FR-10):** blocked entirely, or allowed for exploration but never persisted?
-5. **Dashboard content:** are the "at least" metrics in FR-4 and FR-5 enough, or is there a required panel list?
-6. **Initial user model (FR-9):** one shared admin account, or a few named local accounts defined in config?
-7. **Offline check (AC-13):** can CI run with egress blocked, or should this stay a documented manual step?
+1. **Dependencies still in flight:** #39 and #40 have draft specs; #41 has none yet. The names and TLS endpoints of the metrics and log stores, and how the proxy publishes a name, are unknown until those are Approved. Should this spec stay Draft until then?
+2. **Certificate scope (FR-6, AC-8):** only certificates issued to running services, or also the root and intermediate? Should expiry data come from the metrics capability (#40), or may this capability require an additional data source for it? (Tool choice is for research; the scope question is for the maintainer.)
+3. **UI edits (FR-10):** blocked entirely, or allowed for exploration but never persisted?
+4. **Dashboard content:** are the "at least" metrics in FR-4 and FR-5 enough, or is there a required panel list?
+5. **Initial user model (FR-9):** one shared admin account, or a few named local accounts defined in config?
+6. **Offline check (AC-13):** can CI run with egress blocked, or should this stay a documented manual step?
