@@ -20,7 +20,7 @@ Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P]
   - Depends on: T2
   - Done when: after `scripts/ci/bootstrap.sh`, `docker compose up -d --wait` reports `coredns` healthy and `docker inspect -f '{{.State.Health.Status}}' coredns` prints `healthy`; the image builds from digest-pinned `FROM` lines; `docker compose config` shows pinned image tag, `restart: unless-stopped`, `json-file` logging with limits, healthcheck, `read_only`, `cap_drop: [ALL]`, `no-new-privileges`, `pids_limit`, `mem_limit`, port 53 udp+tcp published on `${DNS_BIND_ADDR:-127.0.0.1}` only, `lab-dns` network; `step-ca` and `pki-sample` still healthy (existing `scripts/pki-smoke.sh` unaffected); `yamllint` clean.
 
-- [ ] T4 Smoke test: resolution, compose assertions, CI wiring
+- [x] T4 Smoke test: resolution, compose assertions, CI wiring
   - Files: `scripts/dns-smoke.sh`, `scripts/dns-compose-check.sh` (healthcheck, `restart`, `logging`, no `latest`, `@sha256` on every `FROM`, `git ls-files` host-IP input checks), `scripts/ci/smoke.sh` (call both when present, with `dump` on failure)
   - Covers: AC-1, AC-2, AC-8, AC-9, AC-10
   - Depends on: T3
