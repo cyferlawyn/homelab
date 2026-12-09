@@ -6,13 +6,14 @@ on:
   issues:
     types: [labeled]
   # Used by factory-advance.yml (GITHUB_TOKEN label events do not trigger workflows, dispatches do).
+  # `finalize` opens the story -> main PR once every task is merged into the story branch.
   workflow_dispatch:
     inputs:
       stage:
         description: Stage to run
         required: true
         type: choice
-        options: [spec, research, plan, tasks, implement]
+        options: [spec, research, plan, tasks, implement, finalize]
       issue:
         description: Issue number
         required: true
