@@ -1,0 +1,19 @@
+# Spec 003: global options, HTTP redirect and the route import only.
+# Routes live next to their service (infra/<service>/ingress.caddy) and are collected by
+# scripts/ingress-render.sh. This file does not change when a route is added.
+{
+	admin 127.0.0.1:2019
+	acme_ca https://{$CA_HOSTNAME}:9000/acme/acme/directory
+	acme_ca_root /pki/root_ca.crt
+	# Access log (JSON) to stdout for `docker compose logs ingress`.
+	log {
+		output stdout
+	}
+}
+
+# Everything on plain HTTP is redirected to HTTPS (ACME http-01 challenges are answered first).
+http:// {
+	redir https://{host}{uri} permanent
+}
+
+import /etc/caddy/routes.d/*.caddy

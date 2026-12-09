@@ -140,4 +140,9 @@ if ! cmp -s "$tmpdir/compose.aliases.yaml" "$aliases" 2>/dev/null; then
   mv -f "$tmpdir/compose.aliases.yaml" "$aliases"
 fi
 
+# Point the top-level compose.yaml at the generated alias file (it includes the tracked stub otherwise).
+if ! grep -qE '^INGRESS_ALIASES_FILE=' .env 2>/dev/null; then
+  echo "INGRESS_ALIASES_FILE=$aliases" >>.env
+fi
+
 echo "ingress-render: wrote $routesdir (${#targets[@]} files) and $aliases (${#names[@]} names)"
