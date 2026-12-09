@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Spec 001 smoke checks (AC-1,2,3,4,6,7,9,10,11). Expects the stack to be up and healthy
+# Spec 001 smoke checks (AC-1,2,3,4,6,7,9,10,11,12). Expects the stack to be up and healthy
 # (`docker compose up -d --wait`) after scripts/pki-bootstrap.sh.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -93,5 +93,21 @@ if [ "$fp_before" = "$fp_after" ]; then ok "AC-10 root fingerprint unchanged"; e
 if [ "$serial_before" = "$serial_after" ] && sample_curl >/dev/null; then
   ok "AC-10 leaf persisted and verifies"
 else bad "AC-10 leaf changed or no longer verifies"; fi
+
+# AC-12: rotate the intermediate; root unchanged, a new leaf validates against the unchanged root
+fp_root=$(root_fp)
+inter_before=$(openssl x509 -noout -fingerprint -sha256 -in "$INTER")
+bash scripts/pki-rotate-intermediate.sh >/dev/null
+inter_after=$(openssl x509 -noout -fingerprint -sha256 -in "$INTER")
+if [ "$inter_before" != "$inter_after" ]; then ok "AC-12 intermediate replaced"; else bad "AC-12 intermediate unchanged"; fi
+if [ "$fp_root" = "$(root_fp)" ]; then ok "AC-12 root unchanged"; else bad "AC-12 root changed"; fi
+# Force the sample client to obtain a fresh leaf from the new intermediate.
+docker compose exec -T pki-sample sh -c 'rm -rf /data/caddy/certificates'
+docker compose restart pki-sample
+docker compose up -d --wait --wait-timeout 180
+if sample_curl >/dev/null; then ok "AC-12 new leaf validates against unchanged root"; else bad "AC-12 new leaf does not validate"; fi
+if openssl verify -CAfile "$ROOT" -untrusted "$INTER" <(fetch_leaf) >/dev/null 2>&1; then
+  ok "AC-12 new leaf chains via the new intermediate"
+else bad "AC-12 new leaf does not chain via the new intermediate"; fi
 
 exit "$fail"
