@@ -1,3 +1,24 @@
 # homelab
 Docker Compose based Home Lab, built by an agentic, spec-driven software factory (Claude Code + GitHub Actions).
 See [docs/factory.md](docs/factory.md) and [CLAUDE.md](CLAUDE.md).
+
+## Quick start
+
+```sh
+cp .env.example .env              # adjust lifetimes, hostnames, PKI_OFFLINE_DIR
+scripts/pki-bootstrap.sh          # one-off: creates root + intermediate (root key goes to PKI_OFFLINE_DIR, outside the repo)
+docker compose up -d --wait
+scripts/pki-smoke.sh              # optional: verifies the capability end to end
+```
+
+`pki/` and the root key directory are generated per clone and git-ignored. Move the root key directory to offline storage after bootstrap.
+
+## Capabilities
+
+| Spec | Capability | Docs |
+|------|------------|------|
+| [001](specs/001-internal-ca/spec.md) | Internal CA (step-ca, ACME) and sample HTTPS service | [step-ca](infra/step-ca/README.md), [pki-sample](infra/pki-sample/README.md) |
+
+To trust the lab root on a client device, see [Trust the lab root](infra/step-ca/README.md#trust-the-lab-root).
+
+Component versions: [docs/stack.md](docs/stack.md).

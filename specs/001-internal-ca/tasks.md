@@ -74,7 +74,7 @@ Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P]
   - Depends on: T4
   - Done when: either Prometheus metrics are verified on `lab-pki` and documented, or the README states they are unavailable in 0.30.2; image-update automation is configured or filed as a follow-up issue.
 
-- [ ] T13 Capability close-out
+- [x] T13 Capability close-out
   - Files: `docs/stack.md`, `specs/001-internal-ca/spec.md` (Status), top-level `README.md`
   - Covers: AC-1 to AC-13 (final verification)
   - Depends on: T4–T11
