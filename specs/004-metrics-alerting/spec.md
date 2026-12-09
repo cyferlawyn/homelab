@@ -25,7 +25,7 @@ The lab has no view of how its services and host are doing. Failures (a service 
   - service down: a monitored target or container is not up for longer than a configurable time;
   - certificate expiry: a certificate is within its renewal window (renewal should have happened by then, so this signals failed renewal) or close to expiry; thresholds are configurable;
   - disk filling: a filesystem is above a configurable usage threshold, or is predicted to fill within a configurable horizon.
-- FR-7: Alerts are delivered through at least one channel that works on a LAN with no external service or account. The channel is chosen by research, is configurable, and is testable without sending anything outside the LAN.
+- FR-7: Alerts are delivered through at least one channel that works on a LAN with no external service or account. The lab ships its own local receiver; the channel is chosen by research, is configurable, and is testable without sending anything outside the LAN.
 - FR-8: Currently firing alerts can be listed with a documented command or URL.
 - FR-9: Adding a new Compose service to monitoring is done through configuration kept with that service (or equivalent discovery by labels/metadata), without editing a central target list, wherever the chosen tool makes this possible. Where it does not, the exception is documented.
 - FR-10: All monitoring endpoints that humans or other services use (query UI/API, alert endpoint, exposed scrape endpoints) are served over TLS with certificates issued by the lab CA via ACME, and clients/scrapers verify them against the lab root. Names are `*.lab.internal` and resolve through the lab DNS (spec 002).
@@ -74,7 +74,8 @@ The lab has no view of how its services and host are doing. Failures (a service 
 - Centralised authentication/authorisation for monitoring endpoints (later capability).
 - Monitoring devices other than the lab host and its Compose services (e.g. router, other LAN machines).
 
-## NEEDS CLARIFICATION
-- Alert channel: the issue leaves it to research (e.g. email to a local relay, or a webhook). Does the owner already run a LAN mail relay or notification endpoint, or should the lab bring its own local receiver? Default if unanswered: research picks a channel needing no external service, and the plan includes a local test receiver.
-- Default thresholds: proposed are service down for 2 minutes; certificate warning at the renewal window (about one third of lifetime remaining, i.e. about 10 days for 30-day leaf certificates) and critical at 3 days; disk above 85 % or predicted full within 24 hours; retention 15 days. Does the owner confirm or amend these? Default if unanswered: the proposed values.
-- Dependency state: spec 002 (#24, DNS) is approved but not yet implemented. May the plan fall back to Docker network aliases / `/etc/hosts` until DNS lands, or should TLS/name requirements (FR-10, AC-12) wait for it? Default if unanswered: tasks are ordered after the DNS implementation, with the fallback documented.
+## Resolved clarifications
+Answered by the owner on PR #51; no open questions remain.
+- Alert channel: the lab brings its own local receiver (no existing LAN mail relay or notification endpoint is assumed). The plan includes this receiver, and it also serves as the test sink for AC-4, AC-5 and AC-10. The concrete channel and receiver are still chosen in research, subject to FR-7 and FR-11.
+- Default thresholds (confirmed): service down for 2 minutes; certificate warning at the renewal window (about one third of lifetime remaining, i.e. about 10 days for 30-day leaf certificates) and critical at 3 days; disk above 85 % or predicted full within 24 hours; retention 15 days. All remain configurable (NFR-8).
+- Dependency state: no Docker alias or `/etc/hosts` fallback. Implementation of this spec does not start until spec 002 (#24, DNS) has landed, so FR-10 and AC-12 are met with the real lab DNS names. Tasks must be ordered after the DNS implementation.
