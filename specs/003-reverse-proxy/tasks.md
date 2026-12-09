@@ -10,7 +10,7 @@ Note: the spec's `sample.lab.internal` in the ACs is served as `hello.lab.intern
   - Depends on: none
   - Done when: a throw-away run against the pinned Caddy image and the running step-ca confirms and records: (1) `docker network disconnect/connect --alias lab-pki ingress` adds an alias without dropping published ports; (2) `caddy reload` under a request loop against an existing route yields zero failed requests; (3) the global `acme_ca` + `acme_ca_root` options obtain a per-name http-01 certificate from step-ca; (4) behaviour for an unknown `Host` on :80 and :443 (handshake failure vs empty 200); (5) `forward_auth` is built into the stock image; (6) `metrics` on an internal-only listener works (optional; dropped if not). Deviations are listed and, if any, sent back as a separate spec/plan PR (fallback: recreate the ingress on new names, which breaks AC-6).
 
-- [ ] T2 Scaffolding: ignores, env example, DNS names and render script
+- [x] T2 Scaffolding: ignores, env example, DNS names and render script
   - Files: `.gitignore` (add `infra/ingress/rendered/`), `.env.example` (add `INGRESS_BIND_ADDR`, default `127.0.0.1`), `infra/coredns/records.txt` (add `hello.lab.internal`, `auth-demo.lab.internal`), `scripts/ingress-render.sh`
   - Covers: AC-7, AC-13 (host input only as `*.example`), FR-6, FR-8
   - Depends on: T1
