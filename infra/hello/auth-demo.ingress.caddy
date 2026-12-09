@@ -1,0 +1,12 @@
+# Forward-auth readiness demo (spec 003, FR-10 / AC-11).
+# Every request is first sent to the stub at hello:8081, which always answers 401; the ingress then
+# returns that 401 to the client and never reaches the backend. This only demonstrates that the ingress
+# can delegate authorisation. Real enforcement (an identity-aware auth service, applied to the routes
+# that need it) belongs to the SSO spec. Default routes such as hello.lab.internal enforce no auth.
+auth-demo.lab.internal {
+	import lab_tls
+	forward_auth hello:8081 {
+		uri /
+	}
+	reverse_proxy hello:8080
+}

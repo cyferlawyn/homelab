@@ -40,7 +40,7 @@ Note: the spec's `sample.lab.internal` in the ACs is served as `hello.lab.intern
   - Depends on: T4 (T1 findings)
   - Done when: `scripts/ingress-reload.sh` renders, hot-attaches new `lab-pki` aliases to the running ingress and runs `caddy reload`, and is idempotent; the smoke step records `.Id` and `.State.StartedAt` of all containers, writes a temporary `infra/route-test/ingress.caddy` (and DNS record via `dns-render.sh`), runs the reload while a background request loop hits `hello.lab.internal` and records zero failures, sees `route-test.lab.internal` return 200 over verified TLS, asserts all container IDs and start times are unchanged, asserts `git diff --name-only` lists no `infra/ingress/Caddyfile`, then removes the temporary files again (also on failure) and reloads; `shellcheck` clean.
 
-- [ ] T7 Forward-auth readiness demo [P]
+- [x] T7 Forward-auth readiness demo [P]
   - Files: `infra/hello/Caddyfile` (auth stub on :8081 answering 401), `infra/hello/auth-demo.ingress.caddy` (route `auth-demo.lab.internal` with `forward_auth hello:8081`; the render script picks up `infra/*/*ingress.caddy`), `scripts/ingress-render.sh` (glob adjustment if needed), `scripts/ingress-smoke.sh` (new test step)
   - Covers: AC-11, FR-10
   - Depends on: T4
