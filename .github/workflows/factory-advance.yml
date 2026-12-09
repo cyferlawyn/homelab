@@ -1,47 +1,76 @@
 name: Factory advance
 
-# After a human merges an implementation PR, start the next task automatically while tasks remain.
-# Human merge stays the gate: one task PR -> one merge -> next task. Stops when tasks.md is fully ticked.
+# After an implementation PR is merged, start the next task, or finish the story:
+#   - tasks remain  -> dispatch the next implement run
+#   - none remain on a story/* branch -> dispatch the finalize stage (opens the story -> main PR for human review)
+#   - none remain on main (legacy flow) -> comment on the issue
+# Runs from factory-merge.yml via workflow_dispatch (GITHUB_TOKEN merges do not fire pull_request events),
+# and on pull_request closed for PRs a human merged by hand (for example after a needs-info stop).
 on:
   pull_request:
     types: [closed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Merged implementation PR number
+        required: true
+        type: string
 
 jobs:
-  next-task:
-    if: >-
-      github.event.pull_request.merged == true &&
-      github.event.pull_request.user.login == 'claude[bot]' &&
-      startsWith(github.event.pull_request.head.ref, 'impl/')
+  next:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       issues: write
       actions: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      PR_BODY: ${{ github.event.pull_request.body }}
+      REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
 
-      - name: Find issue and remaining tasks
+      - name: Resolve the PR, issue and remaining tasks
         id: next
         run: |
-          issue=$(printf '%s' "$PR_BODY" | grep -oE 'Refs #[0-9]+' | head -1 | grep -oE '[0-9]+' || true)
+          pr=$(gh api "repos/$REPO/pulls/$PR_NUMBER")
+          field() { printf '%s' "$pr" | jq -r "$1"; }
+          [ "$(field .merged)" = true ] || { echo "PR #$PR_NUMBER is not merged; nothing to advance."; exit 0; }
+          [ "$(field .user.login)" = 'claude[bot]' ] || { echo "Not an agent PR; nothing to advance."; exit 0; }
+          case "$(field .head.ref)" in impl/*) ;; *) echo "Not an impl/* PR; nothing to advance."; exit 0 ;; esac
+          base=$(field .base.ref)
+          issue=$(field .body | grep -oE 'Refs #[0-9]+' | head -1 | grep -oE '[0-9]+' || true)
           [ -n "$issue" ] || { echo "No 'Refs #n' in PR body; nothing to advance."; exit 0; }
-          spec=$(grep -lE "Issue: #${issue}( |$)" specs/*/spec.md | head -1 || true)
+          spec=$(git grep -lE "Issue: #${issue}( |$)" origin/main -- 'specs/*/spec.md' | head -1 | sed 's/^origin\/main://' || true)
           [ -n "$spec" ] || { echo "No spec for issue #$issue."; exit 0; }
           tasks="$(dirname "$spec")/tasks.md"
-          remaining=$(grep -cE '^- \[ \] T[0-9]+' "$tasks" || true)
+          git fetch -q origin "$base"
+          remaining=$(git show "origin/$base:$tasks" | grep -cE '^- \[ \] T[0-9]+' || true)
+          echo "base=$base" >> "$GITHUB_OUTPUT"
           echo "issue=$issue" >> "$GITHUB_OUTPUT"
           echo "remaining=$remaining" >> "$GITHUB_OUTPUT"
-          echo "Issue #$issue: $remaining unchecked task(s) in $tasks"
+          echo "Issue #$issue on $base: $remaining unchecked task(s) in $tasks"
 
-      - name: Start next implement run
+      # Best effort: bring newly merged spec/plan amendments from main into the story branch.
+      # A conflict or a refusal (for example main changed .github/workflows) only logs a warning; the
+      # story -> main PR then shows it and a human uses "Update branch".
+      - name: Bring main into the story branch
+        if: steps.next.outputs.remaining != '' && startsWith(steps.next.outputs.base, 'story/')
+        run: |
+          gh api -X POST "repos/$REPO/merges" -f base="${{ steps.next.outputs.base }}" -f head=main -f commit_message="chore: merge main into story branch" >/dev/null \
+            || echo "::warning::Could not merge main into ${{ steps.next.outputs.base }}; resolve with Update branch before the final PR."
+
+      - name: Start the next implement run
         if: steps.next.outputs.remaining != '' && steps.next.outputs.remaining != '0'
-        run: gh workflow run factory.yml -f stage=implement -f issue="${{ steps.next.outputs.issue }}"
+        run: gh workflow run factory.yml --repo "$REPO" -f stage=implement -f issue="${{ steps.next.outputs.issue }}"
 
-      - name: Announce completion
-        if: steps.next.outputs.remaining == '0'
-        run: gh issue comment "${{ steps.next.outputs.issue }}" --body "All tasks in tasks.md are ticked. Please verify the capability Definition of Done (docs/definition-of-ready-done.md) before closing this issue."
+      - name: Finish the story (open the story -> main PR)
+        if: steps.next.outputs.remaining == '0' && startsWith(steps.next.outputs.base, 'story/')
+        run: gh workflow run factory.yml --repo "$REPO" -f stage=finalize -f issue="${{ steps.next.outputs.issue }}"
+
+      - name: Announce completion (legacy flow, tasks merged straight to main)
+        if: steps.next.outputs.remaining == '0' && !startsWith(steps.next.outputs.base, 'story/')
+        run: gh issue comment "${{ steps.next.outputs.issue }}" --repo "$REPO" --body "All tasks in tasks.md are ticked. Please verify the capability Definition of Done (docs/definition-of-ready-done.md) before closing this issue."

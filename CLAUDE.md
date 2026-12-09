@@ -29,7 +29,7 @@ Docker Compose based home lab (CA, cert issuance, authn/authz, observability, lo
 - Spec language: requirements are testable; each acceptance criterion maps to a CI/smoke check where possible.
 
 ## Agent etiquette
-- Never merge your own PR. Never push to `main`.
+- Never merge your own PR. Never push to `main`. Implementation work lands on a per-issue `story/<spec dir>` branch: task PRs target it and are merged by the human-owned `factory-merge.yml` when CI is green (never by an agent); a human reviews and merges the single `story/...` → `main` PR.
 - When requirements are ambiguous, list `NEEDS CLARIFICATION` items in the spec/PR instead of guessing.
 - Stay inside the scope of the issue/task you were given.
 - **Never edit `.github/workflows/`.** The agents' GitHub App has no `workflows` permission, by design: agents must not be able to rewrite the pipeline that checks them. Change CI behaviour through the hook scripts `scripts/ci/bootstrap.sh` (runs before `compose up` in the smoke job) and `scripts/ci/smoke.sh` (replaces the generic `compose up` check when present). If a workflow change is truly needed, say so in the PR and give the exact patch; a human applies it.
