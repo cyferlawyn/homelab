@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Spec 002 smoke checks (AC-1, 2, 4, 8, 9, 10, 12). Expects the stack up and healthy
+# Spec 002 smoke checks (AC-1, 2, 4, 5, 8, 9, 10, 12). Expects the stack up and healthy
 # (`docker compose up -d --wait`) after scripts/ci/bootstrap.sh (or dns-render.sh + .env).
 # Clients are throw-away pinned-busybox containers, separate from the DNS container.
 set -euo pipefail
@@ -100,7 +100,16 @@ restore_records() {
     cp "$tmp/records.orig" "$records"
     ./scripts/dns-render.sh >/dev/null 2>&1 || true
   fi
+  cleanup_offline
   rm -rf "$tmp"
+}
+
+# AC-5 throw-away resources (defined here so the trap above can always remove them).
+offline_net=lab-dns-offline-test
+offline_srv=coredns-offline-test
+cleanup_offline() {
+  docker rm -f "$offline_srv" >/dev/null 2>&1 || true
+  docker network rm "$offline_net" >/dev/null 2>&1 || true
 }
 trap restore_records EXIT
 
@@ -149,5 +158,38 @@ if docker compose down >/dev/null 2>&1 && docker compose up -d --wait --wait-tim
     if [ "$got" = "$ipv4" ]; then ok "AC-12 $name resolves after down/up"; else bad "AC-12 $name = '${got}' after down/up, want $ipv4"; fi
   done
 else bad "AC-12 docker compose down/up failed"; fi
+
+# AC-5: lab names resolve with no route to the internet. A second CoreDNS (same image, same
+# config, same rendered records) runs on a throw-away --internal network; a client there asks it.
+offline_subnet=172.31.54.0/24
+offline_ip=172.31.54.2
+coredns_image=$(docker compose config --format json | jq -r '.services.coredns.image')
+cleanup_offline
+if docker network create --internal --subnet "$offline_subnet" "$offline_net" >/dev/null &&
+  docker run -d --name "$offline_srv" --network "$offline_net" --ip "$offline_ip" \
+    --user 65532:65532 --read-only --tmpfs /tmp --cap-drop ALL \
+    --security-opt no-new-privileges:true --sysctl net.ipv4.ip_unprivileged_port_start=0 \
+    --memory 64m --pids-limit 100 \
+    -e COREFILE=Corefile -e "DNS_ALLOWED_CIDR=$offline_subnet" -e "DNS_UPSTREAM=1.1.1.1 9.9.9.9" \
+    -v "$PWD/infra/coredns/conf:/etc/coredns:ro" \
+    -v "$PWD/infra/coredns/rendered:/etc/coredns-rendered:ro" \
+    --entrypoint /bin/sh "$coredns_image" -c \
+    'sed -e "s|@DNS_ALLOWED_CIDR@|$DNS_ALLOWED_CIDR|g" -e "s|@DNS_UPSTREAM@|$DNS_UPSTREAM|g" "/etc/coredns/$COREFILE" > /tmp/Corefile && exec /coredns -conf /tmp/Corefile' \
+    >/dev/null; then
+  for name in ca.lab.internal sample.lab.internal; do
+    got=""
+    for _ in $(seq 1 15); do
+      got=$(client "$offline_net" nslookup -type=A "$name" "$offline_ip" 2>&1 |
+        awk '/^Name:/ {seen=1; next} seen && /^Address/ {print $NF}' || true)
+      [ "$got" = "$ipv4" ] && break
+      sleep 1
+    done
+    if [ "$got" = "$ipv4" ]; then ok "AC-5 $name resolves on an internet-less network"; else bad "AC-5 $name = '${got}' offline, want $ipv4"; fi
+  done
+else bad "AC-5 could not start the offline DNS instance"; fi
+cleanup_offline
+if [ -z "$(docker ps -aq --filter "name=$offline_srv")" ] && ! docker network inspect "$offline_net" >/dev/null 2>&1; then
+  ok "AC-5 throw-away containers and network removed"
+else bad "AC-5 throw-away resources were not removed"; fi
 
 exit "$fail"
