@@ -50,7 +50,7 @@ jobs:
           prompt: /fix-ci ${{ github.event.workflow_run.pull_requests[0].number }}
           claude_args: >-
             --max-turns 40
-            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(git:*),Bash(gh pr:*),Bash(gh run:*),Bash(gh issue:*),Bash(yamllint:*),Bash(shellcheck:*),Bash(docker compose config:*),Bash(docker:*),Bash(scripts/ci/bootstrap.sh:*),Bash(./scripts/ci/bootstrap.sh:*),Bash(scripts/ci/smoke.sh:*),Bash(./scripts/ci/smoke.sh:*),Bash(scripts/pki-bootstrap.sh:*),Bash(./scripts/pki-bootstrap.sh:*)"
+            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(git:*),Bash(gh pr:*),Bash(gh run:*),Bash(gh issue:*),Bash(yamllint:*),Bash(shellcheck:*),Bash(docker compose config:*),Bash(docker:*),Bash(chmod:*),Bash(bash scripts/:*),Bash(scripts/ci/bootstrap.sh:*),Bash(./scripts/ci/bootstrap.sh:*),Bash(scripts/ci/smoke.sh:*),Bash(./scripts/ci/smoke.sh:*),Bash(scripts/pki-bootstrap.sh:*),Bash(./scripts/pki-bootstrap.sh:*)"
 
       - name: Upload agent transcript
         if: always()
