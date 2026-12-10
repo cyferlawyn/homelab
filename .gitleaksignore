@@ -1,3 +1,5 @@
 # Placeholder (not a real key) with PEM armor, introduced in 8763067 and removed in d858e75.
 # History is scanned, so the original finding must be allowlisted by fingerprint.
 87630673ae948177c0d5bf1b92b91ff2f47805e7:pki/secrets/intermediate_ca_key.example:private-key:1
+# Documentation example (no real credential) in infra/logs/README.md, introduced in f3a9dee and removed in 0bfa3e3.
+f3a9dee4febd3fc8f5ab66b46e5e975f2252486c:infra/logs/README.md:curl-auth-user:46
