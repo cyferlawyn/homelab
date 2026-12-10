@@ -35,7 +35,7 @@ Prerequisite: specs 001, 002 and 003 are implemented (CA, DNS, ingress, `hello` 
   - Depends on: T4
   - Done when: `docker compose up -d --wait` reports all seven services healthy; a throw-away pinned client (lab root mounted read-only, `--dns $DNS_BIND_ADDR`, no `-k`) queries `https://prometheus.lab.internal/api/v1/query` and each of these returns at least one sample: `node_memory_MemAvailable_bytes`, `docker_container_cpu_usage_percent{com_docker_compose_service="prometheus"}` (label names confirmed here), `probe_success{job="ca"}` (or `step_ca_uptime_seconds`), and `probe_ssl_earliest_cert_expiry` for `ca.lab.internal`, `hello.lab.internal` and `sample.lab.internal`; every `*.mon.lab.internal` target is `up == 1`; only the documented exceptions (node-exporter host network and read-only `/`; Telegraf read-only Docker socket, non-root, no other host mounts, proxied for `/metrics` only) appear in `docker compose config`; the Telegraf healthcheck and the `1.40.4-alpine` digest are confirmed; after `docker compose stop hello` the container-down rule's expression (absence of the `running` series per service) returns the service and after `start` it clears; `yamllint` clean.
 
-- [ ] T6 [P] Static checks: compose and TLS validators
+- [x] T6 [P] Static checks: compose and TLS validators
   - Files: `scripts/monitoring-compose-check.sh`, `scripts/monitoring-check-tls.sh`
   - Covers: AC-11, AC-16, AC-17
   - Depends on: T5
