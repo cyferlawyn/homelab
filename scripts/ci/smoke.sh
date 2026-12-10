@@ -80,6 +80,14 @@ if [ -x scripts/ingress-smoke.sh ]; then
   fi
 fi
 
+# Spec 004 AC-8, AC-18: monitoring README headings and limits.
+if [ -x scripts/monitoring-docs-check.sh ]; then
+  if ! ./scripts/monitoring-docs-check.sh; then
+    dump
+    exit 1
+  fi
+fi
+
 # Spec 004 AC-11, AC-16, AC-17: static compose and TLS checks.
 if [ -x scripts/monitoring-compose-check.sh ]; then
   if ! ./scripts/monitoring-compose-check.sh; then

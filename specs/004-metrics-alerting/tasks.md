@@ -53,7 +53,7 @@ Prerequisite: specs 001, 002 and 003 are implemented (CA, DNS, ingress, `hello` 
   - Depends on: T7
   - Done when: `monitoring-test-alerts.sh cert` re-renders with `MON_CERT_WARN_DAYS=40`, reloads, sees `CertificateExpiringSoon` firing in Prometheus and a mail naming it in Mailpit (`/api/v1/search`), then restores thresholds; `down` with `MON_DOWN_FOR=30s` stops `hello`, sees the alert firing within 30 s plus one evaluation interval, the mail, and after `docker compose start hello` the resolved mail; `discover` creates a temporary `infra/zz-monitoring-test/monitoring.yml`, runs `scripts/monitoring-reload.sh`, finds the job in `/api/v1/targets`, shows `git diff` touches no central list or `infra/monitoring/prometheus.yml`, then removes the file; `self` stops `node-exporter` (`MonitoringComponentDown` fires) and separately `mailpit` (`AlertDeliveryFailing` fires) and restores both; everything runs with the monitoring containers on internal networks only and leaves the stack healthy; passes in the CI `smoke` job; `shellcheck` clean.
 
-- [ ] T9 README, docs check and final docs
+- [x] T9 README, docs check and final docs
   - Files: `infra/monitoring/README.md` (headings *What is collected*, *Add a service*, *Alert rules and thresholds*, *Retention*, *Alert channel*, *Tests*, *Troubleshooting*; also the plaintext internal hops, the unauthenticated-LAN decision (FR-12), the maximum disk use of about 10 GB, how to list firing alerts), `scripts/monitoring-docs-check.sh`, `scripts/ci/smoke.sh` (call the docs check when present), `docs/stack.md` (final consistency)
   - Covers: AC-8, AC-18, FR-8, FR-12, FR-14
   - Depends on: T8
