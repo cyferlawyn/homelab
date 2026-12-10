@@ -21,7 +21,7 @@ else
   cfg=$(docker compose config --format json)
 fi
 
-services="victorialogs"
+services="victorialogs logcollector"
 
 for name in $services; do
   svc=$(jq -c --arg n "$name" '.services[$n] // empty' <<<"$cfg")
@@ -74,6 +74,27 @@ if [ -n "$vl" ]; then
   if jq -e '(.networks // {}) | has("lab-logs") and has("lab-backend")' <<<"$vl" >/dev/null; then ok "victorialogs: on lab-logs and lab-backend"; else bad "victorialogs: not on lab-logs and lab-backend"; fi
 fi
 if jq -e '.networks["lab-logs"].internal == true' <<<"$cfg" >/dev/null; then ok "lab-logs is internal"; else bad "lab-logs is not internal"; fi
+
+# --- logcollector: only lab-logs, read-only socket/journal mounts, no credential in env, socket exclusivity ---
+lc=$(jq -c '.services.logcollector // empty' <<<"$cfg")
+if [ -n "$lc" ]; then
+  if jq -e '(.networks // {}) | keys == ["lab-logs"]' <<<"$lc" >/dev/null; then ok "logcollector: lab-logs is its only network"; else bad "logcollector: networks are not exactly [lab-logs]"; fi
+  for p in /var/run/docker.sock /var/log/journal /run/log/journal /etc/machine-id /etc/alloy/config.alloy; do
+    if jq -e --arg p "$p" '[.volumes[]? | select(.target == $p and .read_only == true)] | length == 1' <<<"$lc" >/dev/null; then
+      ok "logcollector: $p mounted read-only"
+    else bad "logcollector: $p not mounted read-only"; fi
+  done
+  if jq -e '[.volumes[]? | select(.type == "bind" and .read_only != true)] | length == 0' <<<"$lc" >/dev/null; then ok "logcollector: no writable bind mount"; else bad "logcollector: writable bind mount"; fi
+  if jq -e '[.command[]? | select(. == "run")] | length == 1' <<<"$lc" >/dev/null && jq -e '(.user // "") != "" and (.user | startswith("0") | not)' <<<"$lc" >/dev/null; then
+    ok "logcollector: runs as a non-root user"
+  else bad "logcollector: no explicit non-root user"; fi
+  if jq -e '(.environment // {}) | keys | map(select(test("PASS|SECRET|TOKEN"; "i"))) | length == 0' <<<"$lc" >/dev/null; then ok "logcollector: no credential in environment"; else bad "logcollector: credential-looking environment variable"; fi
+  if jq -e '[.secrets[]? | select(.source == "logs_password")] | length == 1' <<<"$lc" >/dev/null; then ok "logcollector: password from the logs_password Docker secret"; else bad "logcollector: password not from the Docker secret"; fi
+fi
+# NFR-2: of the log services only the collector mounts the Docker socket (the store never does).
+if jq -e '[.services.victorialogs.volumes[]? | select((.source // "") | test("docker.sock$"))] | length == 0' <<<"$cfg" >/dev/null; then
+  ok "victorialogs does not mount the Docker socket"
+else bad "victorialogs mounts the Docker socket"; fi
 
 # No image anywhere without a tag/digest, and none using latest.
 if jq -e '[.services[].image // empty | select(test(":latest($|@)") or ((split("/") | last) | test("[:@]") | not))] | length == 0' <<<"$cfg" >/dev/null; then

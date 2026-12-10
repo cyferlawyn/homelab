@@ -27,3 +27,13 @@ else
   mv -f .env.logs.tmp .env
   echo "logs-bootstrap: DOCKER_GID=$gid written to .env"
 fi
+
+# Group of the host journal directory (systemd-journal), so the unprivileged collector can read it.
+if grep -Eq '^JOURNAL_GID=[0-9]+$' .env; then
+  echo "logs-bootstrap: JOURNAL_GID already set in .env"
+else
+  jgid=$(stat -c %g /var/log/journal 2>/dev/null || stat -c %g /run/log/journal 2>/dev/null || echo 0)
+  { grep -vE '^JOURNAL_GID=' .env || true; echo "JOURNAL_GID=$jgid"; } >.env.logs.tmp
+  mv -f .env.logs.tmp .env
+  echo "logs-bootstrap: JOURNAL_GID=$jgid written to .env"
+fi

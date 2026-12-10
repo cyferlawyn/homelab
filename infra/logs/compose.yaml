@@ -43,12 +43,71 @@ services:
         max-size: 10m
         max-file: "3"
 
+  # Collector (spec 005 / T2): Grafana Alloy, chosen by the spike recorded in research-notes.md.
+  # Documented exception (NFR-2, owner-approved): the Docker socket is mounted read-only. A :ro socket still
+  # grants the full Docker API, so only this service has it; it sits on the internal lab-logs network only.
+  logcollector:
+    image: grafana/alloy:v1.22.1@sha256:74a1164f67d9ca7aa08e2d83cbe757bfcc1347376f89b90ac41ab1b668881ee9
+    container_name: logcollector
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    # Non-root; the socket's group lets it read the Docker API, the systemd-journal group the host journal.
+    user: "473:473"
+    group_add:
+      - "${DOCKER_GID:-999}"
+      - "${JOURNAL_GID:-0}"
+    environment:
+      LOGS_USER: ${LOGS_USER:-lab}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 200
+    tmpfs:
+      - /tmp
+    secrets:
+      - logs_password
+    volumes:
+      - logcollector-data:/var/lib/alloy/data
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/log/journal:/var/log/journal:ro
+      - /run/log/journal:/run/log/journal:ro
+      - /etc/machine-id:/etc/machine-id:ro
+    networks:
+      - lab-logs
+    depends_on:
+      victorialogs:
+        condition: service_healthy
+    # The image has no wget or curl; a bash /dev/tcp request against /-/ready.
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - 'exec 3<>/dev/tcp/127.0.0.1/12345 && printf "GET /-/ready HTTP/1.0\r\n\r\n" >&3 && read -r l <&3 && [[ $$l == *" 200 "* ]]'
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
 secrets:
   logs_password:
     file: ./secrets/logs_password
 
 volumes:
   victorialogs-data:
+  logcollector-data:
 
 networks:
   # Compose requires each included file to be self-contained; same definitions as the other services.
