@@ -1,0 +1,17 @@
+# Certificate expiry and reachability of the sample service (spec 004), probed through blackbox.
+scrape_configs:
+  - job_name: tls-sample
+    metrics_path: /probe
+    scheme: https
+    tls_config: {ca_file: /pki/root_ca.crt}
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets: ["https://sample.lab.internal/"]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox.mon.lab.internal:443

@@ -18,10 +18,28 @@ tests and the full documentation follow in later tasks of `specs/004-metrics-ale
 | `prometheus` | TSDB, scrapes, rules. No lifecycle/admin API; reload with `scripts/monitoring-reload.sh` (SIGHUP) | `lab-mon`, `lab-pki`, `lab-backend` |
 | `alertmanager` | Routes alerts to Mailpit over SMTP STARTTLS (verified against the lab root) | `lab-mon`, `lab-backend` |
 | `mailpit` | SMTP sink, UI and API; message cap 500 | `lab-mon`, `lab-backend` |
-| `mon-tls` | ACME client and TLS front for `alertmanager.mon.lab.internal` and `mailpit.mon.lab.internal` | `lab-mon`, `lab-pki` |
+| `mon-tls` | ACME client and TLS front for the `*.mon.lab.internal` names (alertmanager, mailpit, node, telegraf, blackbox) | `lab-mon`, `lab-pki` |
+| `node-exporter` | Host metrics; host network, listens on the `lab-mon` gateway (`MON_NODE_ADDR`) only | host |
+| `telegraf` | Per-container metrics (Docker input), `/metrics` only | `lab-mon` |
+| `blackbox` | HTTPS probes (CA health, certificate expiry, sample and hello) verified against the lab root | `lab-mon`, `lab-pki` |
 
 All networks are `internal: true`, no host ports are published, containers are `read_only` with `cap_drop: [ALL]`.
-Plaintext hops, all inside internal networks: ingress to the UIs (`lab-backend`) and `mon-tls` to its component (`lab-mon`).
+Plaintext hops, all inside internal networks: ingress to the UIs (`lab-backend`), `mon-tls` to its component (`lab-mon`)
+and Prometheus to `step-ca:9100` (`lab-pki`).
+
+Documented exceptions (NFR-3):
+- `node-exporter` uses the host network namespace and a read-only `/` mount (`--path.rootfs=/host`) for host NIC and
+  per-filesystem disk metrics. It is reachable from `lab-mon` and from non-internal containers on the same host, not from
+  outside the host. Set `MON_NODE_ADDR` to the gateway (first address) of `MON_NET_SUBNET`.
+- `telegraf` mounts the Docker socket read-only. That does not restrict the API (root-equivalent on the host); it is
+  accepted because Telegraf is non-root (`user: 100:101` plus the socket's group `DOCKER_SOCK_GID`), `read_only`,
+  `cap_drop: [ALL]`, only on `lab-mon`, and `mon-tls` proxies `/metrics` only. On Linux set
+  `DOCKER_SOCK_GID=$(stat -c %g /var/run/docker.sock)` in `.env`.
+
+## Scrape sources
+Monitoring's own endpoints are in `prometheus.yml`. Every other service ships `infra/<service>/monitoring.yml`
+(`step-ca` for the CA metrics and the `ca` probe, `pki-sample` and `hello` for certificate probes). Those files
+must verify TLS with `tls_config.ca_file`; `scripts/monitoring-render.sh` rejects anything else.
 
 ## Retention
 `METRICS_RETENTION_DAYS` (default 15) sets `--storage.tsdb.retention.time`; a fixed ceiling `--storage.tsdb.retention.size=10GB`

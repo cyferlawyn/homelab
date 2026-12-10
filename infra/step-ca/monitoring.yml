@@ -1,0 +1,22 @@
+# Scrape and probe jobs for the CA (spec 004). Collected by scripts/monitoring-render.sh.
+scrape_configs:
+  # step-ca metrics (metricsAddress :9100): plain HTTP on the internal lab-pki network (documented hop).
+  - job_name: step-ca
+    static_configs:
+      - targets: ["step-ca:9100"]
+  # CA health and certificate expiry, verified against the lab root through blackbox.
+  - job_name: ca
+    metrics_path: /probe
+    scheme: https
+    tls_config: {ca_file: /pki/root_ca.crt}
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets: ["https://ca.lab.internal:9000/health"]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox.mon.lab.internal:443

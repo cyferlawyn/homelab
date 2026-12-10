@@ -63,7 +63,8 @@ scan_dir() {
 
 run_checks() {
   hits=0
-  local img vol d c
+  local img vol d c m
+  local -a excl
   echo "== working tree (including git-ignored files)"
   scan_dir "working tree" "$REPO_ROOT"
 
@@ -94,7 +95,14 @@ run_checks() {
   while IFS= read -r c; do
     [ -n "$c" ] || continue
     d=$(mktemp -d -p "$work")
-    docker exec "$c" tar -cf - -C / --exclude=proc --exclude=sys --exclude=dev . 2>/dev/null \
+    # Bind mounts are host paths (e.g. node-exporter's /:/host), not container filesystem: the
+    # repo ones are covered by the working-tree scan, and following "/" would stream the host.
+    excl=(--exclude=proc --exclude=sys --exclude=dev)
+    while IFS= read -r m; do
+      [ -n "$m" ] || continue
+      excl+=("--exclude=${m#/}")
+    done < <(docker inspect -f '{{range .Mounts}}{{if eq .Type "bind"}}{{.Destination}}{{"\n"}}{{end}}{{end}}' "$c")
+    docker exec "$c" tar -cf - -C / "${excl[@]}" . 2>/dev/null \
       | tar -xf - -C "$d" --no-same-owner --no-same-permissions 2>/dev/null || true
     if [ -z "$(ls -A "$d")" ]; then
       echo "warn: could not read filesystem of container $c" >&2

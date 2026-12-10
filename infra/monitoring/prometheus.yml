@@ -23,3 +23,35 @@ scrape_configs:
   - job_name: prometheus
     static_configs:
       - targets: ["localhost:9090"]
+
+  # The monitoring components' own endpoints, scraped through mon-tls (per-name lab-CA certificates,
+  # verified with ca_file). Other services ship their own infra/<service>/monitoring.yml.
+  - job_name: alertmanager
+    scheme: https
+    tls_config: {ca_file: /pki/root_ca.crt}
+    static_configs:
+      - targets: ["alertmanager.mon.lab.internal:443"]
+
+  - job_name: mailpit
+    scheme: https
+    tls_config: {ca_file: /pki/root_ca.crt}
+    static_configs:
+      - targets: ["mailpit.mon.lab.internal:443"]
+
+  - job_name: node-exporter
+    scheme: https
+    tls_config: {ca_file: /pki/root_ca.crt}
+    static_configs:
+      - targets: ["node.mon.lab.internal:443"]
+
+  - job_name: telegraf
+    scheme: https
+    tls_config: {ca_file: /pki/root_ca.crt}
+    static_configs:
+      - targets: ["telegraf.mon.lab.internal:443"]
+
+  - job_name: blackbox
+    scheme: https
+    tls_config: {ca_file: /pki/root_ca.crt}
+    static_configs:
+      - targets: ["blackbox.mon.lab.internal:443"]

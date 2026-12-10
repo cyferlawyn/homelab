@@ -19,8 +19,37 @@ alertmanager.mon.lab.internal {
 	reverse_proxy alertmanager:9093
 }
 
-# Test-sink API (alert tests read mails here) and the TLS certificate Mailpit uses for SMTP STARTTLS.
+# Test-sink API (alert tests read mails here), Mailpit's own metrics, and the TLS certificate
+# Mailpit uses for SMTP STARTTLS.
 mailpit.mon.lab.internal {
 	import lab_tls
-	reverse_proxy mailpit:8025
+	handle /metrics {
+		reverse_proxy mailpit:9091
+	}
+	handle {
+		reverse_proxy mailpit:8025
+	}
+}
+
+# node-exporter runs in the host network namespace and listens on the lab-mon gateway address only.
+node.mon.lab.internal {
+	import lab_tls
+	reverse_proxy {$MON_NODE_ADDR}:9100
+}
+
+# Telegraf has the Docker socket: only its metrics endpoint is proxied.
+telegraf.mon.lab.internal {
+	import lab_tls
+	handle /metrics {
+		reverse_proxy telegraf:9273
+	}
+	handle {
+		respond "not found" 404
+	}
+}
+
+# Blackbox: /probe for Prometheus, /metrics for its own scrape.
+blackbox.mon.lab.internal {
+	import lab_tls
+	reverse_proxy blackbox:9115
 }
