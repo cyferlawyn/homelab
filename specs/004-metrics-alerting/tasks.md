@@ -47,7 +47,7 @@ Prerequisite: specs 001, 002 and 003 are implemented (CA, DNS, ingress, `hello` 
   - Depends on: T5 (and T6 for the two checks it calls; the hook calls them only when present)
   - Done when: `scripts/monitoring-smoke.sh` passes locally and in the CI `smoke` job, asserting: all seven services `healthy`; the AC-2 and AC-3 queries above over HTTPS with `--cacert`, no `-k`; `/api/v1/status/flags` shows `storage.tsdb.retention.time` equal to `${METRICS_RETENTION_DAYS}d` (and `7d` after a re-run with `METRICS_RETENTION_DAYS=7`) and `storage.tsdb.retention.size` equal to `10GB`; `openssl s_client -verify_return_error -CAfile` exits 0 for `prometheus.`, `alertmanager.` and `mailpit.lab.internal` at `INGRESS_BIND_ADDR`; `docker exec prometheus wget -T3 -q -O- http://example.com` fails; a sample recorded before `docker compose down && up -d --wait` is range-queryable afterwards; a wrong `--cacert` makes the check fail; `shellcheck` clean.
 
-- [ ] T8 End-to-end alert tests
+- [x] T8 End-to-end alert tests
   - Files: `scripts/monitoring-test-alerts.sh` (modes `cert`, `down`, `discover`, `self`), `scripts/ci/smoke.sh` (call the modes when present, with shortened timings)
   - Covers: AC-4, AC-5, AC-9, AC-10, AC-13, FR-7, FR-8
   - Depends on: T7
