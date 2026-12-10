@@ -1,0 +1,76 @@
+// Spec 005 / T2: collector configuration (FR-11). Everything the collector does is defined here.
+// Containers are discovered through the Docker API, so no service needs any logging change.
+
+// ---- containers ------------------------------------------------------------------------------
+discovery.docker "containers" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "5s"
+}
+
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  // Opt-out: label a service with `logs.exclude=true` to keep it out of the store.
+  rule {
+    source_labels = ["__meta_docker_container_label_logs_exclude"]
+    regex         = "true"
+    action        = "drop"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/?(.*)"
+    target_label  = "container"
+  }
+
+  rule {
+    target_label = "source"
+    replacement  = "container"
+  }
+}
+
+loki.source.docker "containers" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.containers.output
+  forward_to = [loki.write.victorialogs.receiver]
+}
+
+// ---- host journal (kernel, docker.service, system units) -------------------------------------
+loki.relabel "journal" {
+  forward_to = []
+
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    target_label  = "service"
+  }
+
+  rule {
+    source_labels = ["__journal_priority_keyword"]
+    target_label  = "priority"
+  }
+}
+
+loki.source.journal "host" {
+  path          = "/var/log/journal"
+  max_age       = "1h"
+  relabel_rules = loki.relabel.journal.rules
+  labels        = {source = "host"}
+  forward_to    = [loki.write.victorialogs.receiver]
+}
+
+// ---- store -----------------------------------------------------------------------------------
+loki.write "victorialogs" {
+  endpoint {
+    url = "http://victorialogs:9428/insert/loki/api/v1/push"
+
+    basic_auth {
+      username      = env("LOGS_USER")
+      password_file = "/run/secrets/logs_password"
+    }
+  }
+}
