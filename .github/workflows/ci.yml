@@ -28,8 +28,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   # Smoke test: bring the stack up and run checks once a compose.yaml exists.
+  # Only for what reaches main: PRs into main (including the story -> main PR) and pushes to main.
+  # PRs into story/* branches skip it (lint still runs). A skipped job leaves the CI workflow
+  # concluded "success", so factory-merge.yml and required checks are unaffected.
   smoke:
     needs: lint
+    if: github.event_name == 'push' || github.base_ref == 'main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -9,5 +9,12 @@ You are the **Planner** agent. Issue: #$ARGUMENTS. Use the approved spec+plan on
 
 Write `specs/NNN-slug/tasks.md` from the template. Order tasks so **every PR keeps CI green** (a task that adds the first `compose.yaml` must also carry the `scripts/ci/bootstrap.sh` change it needs), and never list `.github/workflows/*` under Files – agents cannot edit workflows; use `scripts/ci/bootstrap.sh` and `scripts/ci/smoke.sh`.
 
-Format: small, ordered tasks, each with files touched, ACs covered, and a concrete "done when" check. Mark parallelizable ones with [P].
+Format: ordered tasks, each with files touched, ACs covered, and a concrete "done when" check. Mark parallelizable ones with [P] only when they touch disjoint files.
+
+**Sizing – fewer, larger tasks.** Every task is a PR with its own CI run, agent run and review round, so back-and-forth grows with the task count. Aim for **3–6 tasks**; never more than 6 unless the plan has independent subsystems you can each name in one sentence, and then say why in the PR.
+- A task is a **vertical slice** that ends with something runnable and checked, not a layer (not "scaffolding", not "the config", not "the tests").
+- Each task carries its own checks, its per-service README section and its `docs/stack.md` entry. **Do not create separate tasks** for scaffolding/env examples, static checks, README/docs, a closing "capability close-out", or tuning/measuring.
+- Slow or destructive checks (the nightly ones) belong to the task that introduces the behaviour they test.
+- No spike task by default: unresolved assumptions belong in the plan. If one really blocks the design, fold it into the first implementation task; a standalone spike task is the exception, at most one, and justified in the PR.
+- Size by reviewability, not by minimal diff: a task may touch many files if one reviewer can check it with its "done when" command.
 Branch `tasks/NNN-slug`, commit, push, open PR `tasks(NNN): <title>` (`Refs #$ARGUMENTS`).

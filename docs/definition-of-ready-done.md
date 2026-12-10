@@ -43,7 +43,7 @@ Agents enforce these. **Before** a stage runs, the agent checks that stage's DoR
 - [ ] `docs/stack.md` updated.
 
 **Tasks**
-- [ ] Each task is small, names its files, the ACs it covers and a concrete "done when" check.
+- [ ] There are 3–6 tasks (more only with a stated reason); each is a vertical slice that names its files, the ACs it covers and a concrete "done when" check, and carries its own checks and README/`docs/stack.md` updates (no separate scaffolding, docs, static-check, close-out or tuning tasks).
 - [ ] Every acceptance criterion is covered by at least one task; order respects dependencies.
 - [ ] Any task that adds a service or changes CI behaviour includes its `scripts/ci/` hook change; no task lists `.github/workflows/*` under Files.
 
