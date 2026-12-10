@@ -93,6 +93,7 @@ services:
       - --max=500
       - --listen=0.0.0.0:8025
       - --smtp=0.0.0.0:1025
+      - --enable-prometheus=0.0.0.0:9091
       - --allowed-hosts=mailpit.lab.internal,mailpit.mon.lab.internal,mailpit
       - --smtp-require-starttls
       - --smtp-tls-cert=/tls/caddy/certificates/${CA_HOSTNAME:-ca.lab.internal}-9000-acme-acme-directory/mailpit.mon.lab.internal/mailpit.mon.lab.internal.crt
@@ -135,6 +136,7 @@ services:
     container_name: mon-tls
     environment:
       CA_HOSTNAME: ${CA_HOSTNAME:-ca.lab.internal}
+      MON_NODE_ADDR: ${MON_NODE_ADDR:-172.31.54.1}
     depends_on:
       step-ca:
         condition: service_healthy
@@ -156,20 +158,122 @@ services:
       - ../../pki/certs/root_ca.crt:/pki/root_ca.crt:ro
     networks:
       lab-mon:
-        aliases:
+        aliases: &mon-aliases
           - alertmanager.mon.lab.internal
           - mailpit.mon.lab.internal
+          - node.mon.lab.internal
+          - telegraf.mon.lab.internal
+          - blackbox.mon.lab.internal
       lab-pki:
-        aliases:
-          - alertmanager.mon.lab.internal
-          - mailpit.mon.lab.internal
+        aliases: *mon-aliases
     # Healthy only once every *.mon certificate has been issued by the lab CA.
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2019/config/ && for n in alertmanager mailpit; do find /data/caddy/certificates -name \"$$n.mon.lab.internal.crt\" | grep -q . || exit 1; done"]
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2019/config/ && for n in alertmanager mailpit node telegraf blackbox; do find /data/caddy/certificates -name \"$$n.mon.lab.internal.crt\" | grep -q . || exit 1; done"]
       interval: 10s
       timeout: 5s
       retries: 6
       start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  # Documented NFR-3 exception (a): host network namespace for real host NIC metrics and a read-only
+  # `/` mount for per-filesystem disk usage. It listens on the lab-mon gateway address only, never on a
+  # LAN address; mon-tls fronts it. Not privileged. Starts after mon-tls so lab-mon (and its gateway) exists.
+  node-exporter:
+    image: quay.io/prometheus/node-exporter:v1.13.1@sha256:011e2d12c5bff759b90804bda642664775d7b4b127bf5148539bb82d3f590bb7
+    container_name: node-exporter
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=${MON_NODE_ADDR:-172.31.54.1}:9100
+    network_mode: host
+    depends_on:
+      mon-tls:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 100
+    volumes:
+      - /:/host:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://${MON_NODE_ADDR:-172.31.54.1}:9100/metrics"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  # Documented NFR-3 exception (b): the Docker socket, read-only, because per-Compose-service metrics
+  # come from the Docker API. A read-only bind mount does not restrict the API (root-equivalent on the
+  # host); accepted because Telegraf is non-root, read_only, cap_drop ALL, on internal lab-mon only, and
+  # mon-tls proxies only /metrics. The default entrypoint fails with cap_drop ALL; `user` skips it.
+  telegraf:
+    image: telegraf:1.40.4-alpine@sha256:cf86d98a43dc341ef551f0ed9e7d0e77363ef8be1de2fb6de4fb4103fb415da1
+    container_name: telegraf
+    user: "100:101"
+    group_add:
+      - "${DOCKER_SOCK_GID:-999}"
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 100
+    tmpfs:
+      - /tmp
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./telegraf.conf:/etc/telegraf/telegraf.conf:ro
+    networks:
+      - lab-mon
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9273/metrics"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  # HTTPS probes (CA health, certificate expiry, sample and hello reachability), verified against the lab root.
+  blackbox:
+    image: quay.io/prometheus/blackbox-exporter:v0.30.0@sha256:d3ba6493692667093eba46635d7ab4ea31bc462825572990faac0bb824bdbd95
+    container_name: blackbox
+    command:
+      - --config.file=/etc/blackbox/blackbox.yml
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 100
+    volumes:
+      - ./blackbox.yml:/etc/blackbox/blackbox.yml:ro
+      - ../../pki/certs/root_ca.crt:/pki/root_ca.crt:ro
+    networks:
+      - lab-mon
+      - lab-pki
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9115/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     logging:
       driver: json-file
       options:
