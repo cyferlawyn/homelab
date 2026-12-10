@@ -1,5 +1,5 @@
 # Spec 006: Dashboards and visualization for metrics and logs
-Status: Draft   ·   Issue: #42   ·   Needs research: yes
+Status: Approved   ·   Issue: #42   ·   Needs research: yes
 
 ## Problem / Motivation
 The lab collects metrics (spec 004) and logs (spec 005), but each has its own standalone query UI. Judging the health of the lab, or correlating a metric spike with the log lines around it, means switching between tools and writing queries by hand. Nobody should build dashboards by clicking: the lab needs one web UI that shows metrics and logs together, with dashboards for the lab itself (host, containers, certificate lifetimes) provisioned from files in git, so that destroying and recreating the UI restores the identical state. It stays LAN-only, works offline and is ready to move behind SSO later.
