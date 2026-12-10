@@ -49,7 +49,7 @@ is accepted for the LAN-only lab until a central authentication capability exist
 ## Add a service
 1. Create `infra/<service>/monitoring.yml` containing a normal Prometheus `scrape_configs:` list; see
    `infra/hello/monitoring.yml` for a certificate probe. Scrapes over HTTPS must set `tls_config.ca_file`
-   (`/pki/root_ca.crt`); `insecure_skip_verify` and a `tls_config` without `ca_file` are rejected.
+   (`/pki/root_ca.crt`); disabling certificate verification and a `tls_config` without `ca_file` are rejected.
 2. Run `scripts/monitoring-reload.sh`. It re-renders `infra/monitoring/rendered/` and tells Prometheus to reload (SIGHUP),
    no restart. No central list or `prometheus.yml` is edited.
 3. Check the job under Targets at `https://prometheus.lab.internal/targets`, or with
