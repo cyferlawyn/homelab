@@ -1,0 +1,55 @@
+# Spec 004 / T4: mon-tls, the ACME client and TLS front for monitoring machine endpoints.
+# Every name gets its own certificate from the lab CA (ACME http-01 via the lab-pki aliases).
+# The hop from here to the component stays plain HTTP inside the internal lab-mon network (documented).
+{
+	admin 127.0.0.1:2019
+}
+
+(lab_tls) {
+	tls {
+		issuer acme {
+			dir https://{$CA_HOSTNAME}:9000/acme/acme/directory
+			trusted_roots /pki/root_ca.crt
+		}
+	}
+}
+
+alertmanager.mon.lab.internal {
+	import lab_tls
+	reverse_proxy alertmanager:9093
+}
+
+# Test-sink API (alert tests read mails here), Mailpit's own metrics, and the TLS certificate
+# Mailpit uses for SMTP STARTTLS.
+mailpit.mon.lab.internal {
+	import lab_tls
+	handle /metrics {
+		reverse_proxy mailpit:9091
+	}
+	handle {
+		reverse_proxy mailpit:8025
+	}
+}
+
+# node-exporter runs in the host network namespace and listens on the lab-mon gateway address only.
+node.mon.lab.internal {
+	import lab_tls
+	reverse_proxy {$MON_NODE_ADDR}:9100
+}
+
+# Telegraf has the Docker socket: only its metrics endpoint is proxied.
+telegraf.mon.lab.internal {
+	import lab_tls
+	handle /metrics {
+		reverse_proxy telegraf:9273
+	}
+	handle {
+		respond "not found" 404
+	}
+}
+
+# Blackbox: /probe for Prometheus, /metrics for its own scrape.
+blackbox.mon.lab.internal {
+	import lab_tls
+	reverse_proxy blackbox:9115
+}

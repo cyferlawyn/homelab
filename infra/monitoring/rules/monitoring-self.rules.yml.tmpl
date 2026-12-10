@@ -1,0 +1,30 @@
+groups:
+  - name: monitoring-self
+    interval: @MON_EVAL_INTERVAL@
+    rules:
+      - alert: MonitoringComponentDown
+        expr: up{job=~"prometheus|alertmanager|mon-tls|node-exporter|telegraf|blackbox|mailpit"} == 0
+        for: @MON_DOWN_FOR@
+        labels:
+          severity: critical
+        annotations:
+          summary: "Monitoring component {{ $labels.job }} is down"
+          description: "The monitoring component {{ $labels.job }} ({{ $labels.instance }}) has not been scrapable for @MON_DOWN_FOR@."
+
+      - alert: AlertDeliveryFailing
+        expr: increase(alertmanager_notifications_failed_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Alertmanager fails to deliver notifications via {{ $labels.integration }}"
+          description: "Notifications through {{ $labels.integration }} have been failing; alerts may not reach the alert channel."
+
+      # Heartbeat that always fires: its periodic mail in Mailpit proves the whole alert path works.
+      - alert: Watchdog
+        expr: vector(1)
+        labels:
+          severity: none
+        annotations:
+          summary: "Alerting heartbeat"
+          description: "Always firing. If this mail stops arriving, the alerting pipeline is broken."

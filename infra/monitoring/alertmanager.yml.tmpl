@@ -1,0 +1,35 @@
+# Alertmanager configuration template (spec 004). Rendered by scripts/monitoring-render.sh.
+# Every alert goes to the lab's own Mailpit over SMTP STARTTLS, verified against the lab root.
+route:
+  receiver: mailpit
+  group_by: [alertname, instance]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+  routes:
+    # The Watchdog heartbeat is mailed rarely; seeing it proves the whole alert path works.
+    - matchers: [alertname="Watchdog"]
+      receiver: mailpit
+      group_wait: 10s
+      group_interval: 6h
+      repeat_interval: 6h
+
+inhibit_rules:
+  # A critical certificate alert makes the warning for the same target redundant.
+  - source_matchers: [alertname="CertificateExpiryCritical"]
+    target_matchers: [alertname="CertificateExpiringSoon"]
+    equal: [instance]
+
+receivers:
+  - name: mailpit
+    email_configs:
+      - to: "@ALERT_EMAIL_TO@"
+        from: "@ALERT_EMAIL_FROM@"
+        # Connect by service name; the certificate is verified for the mon-tls name (the alias
+        # mailpit.mon.lab.internal belongs to mon-tls, which fronts the Mailpit API on 443).
+        smarthost: mailpit:1025
+        require_tls: true
+        tls_config:
+          ca_file: /pki/root_ca.crt
+          server_name: mailpit.mon.lab.internal
+        send_resolved: true

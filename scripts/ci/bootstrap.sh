@@ -45,3 +45,28 @@ if [ -x scripts/ingress-render.sh ]; then
   mv -f .env.ci.tmp .env
   ./scripts/ingress-render.sh
 fi
+
+# Spec 004: monitoring defaults in the CI .env (plain assignments, no secrets), then the rendered
+# scrape files, rules and Alertmanager config that Prometheus/Alertmanager mount read-only.
+if [ -x scripts/monitoring-render.sh ]; then
+  {
+    if [ -f .env ]; then
+      grep -vE '^(METRICS_RETENTION_DAYS|MON_DOWN_FOR|MON_CERT_WARN_DAYS|MON_CERT_CRIT_DAYS|MON_DISK_USED_RATIO|MON_DISK_PREDICT_HOURS|MON_EVAL_INTERVAL|MON_NET_SUBNET|MON_NODE_ADDR|DOCKER_SOCK_GID|ALERT_EMAIL_FROM|ALERT_EMAIL_TO)=' .env || true
+    fi
+    echo "METRICS_RETENTION_DAYS=15"
+    echo "MON_DOWN_FOR=2m"
+    echo "MON_CERT_WARN_DAYS=10"
+    echo "MON_CERT_CRIT_DAYS=3"
+    echo "MON_DISK_USED_RATIO=0.85"
+    echo "MON_DISK_PREDICT_HOURS=24"
+    echo "MON_EVAL_INTERVAL=15s"
+    echo "MON_NET_SUBNET=172.31.54.0/24"
+    echo "MON_NODE_ADDR=172.31.54.1"
+    # Telegraf runs non-root and needs the group of the Docker socket (host specific).
+    echo "DOCKER_SOCK_GID=$(stat -c %g /var/run/docker.sock 2>/dev/null || echo 999)"
+    echo "ALERT_EMAIL_FROM=alerts@lab.internal"
+    echo "ALERT_EMAIL_TO=admin@lab.internal"
+  } >.env.ci.tmp
+  mv -f .env.ci.tmp .env
+  ./scripts/monitoring-render.sh
+fi

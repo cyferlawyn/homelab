@@ -1,0 +1,12 @@
+# Blackbox exporter modules (spec 004). Probes verify against the lab root; there is no insecure module.
+modules:
+  http_2xx:
+    prober: http
+    timeout: 5s
+    http:
+      method: GET
+      preferred_ip_protocol: ip4
+      ip_protocol_fallback: false
+      fail_if_not_ssl: true
+      tls_config:
+        ca_file: /pki/root_ca.crt

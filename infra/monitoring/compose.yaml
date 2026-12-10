@@ -1,0 +1,302 @@
+# Spec 004 / T4: core monitoring stack (Prometheus, Alertmanager, Mailpit, mon-tls).
+# Needs scripts/monitoring-render.sh to have run (infra/monitoring/rendered/, git-ignored) and the lab PKI.
+# No ports are published: humans reach the UIs through the spec 003 ingress (infra/monitoring/ingress.caddy).
+services:
+  prometheus:
+    image: quay.io/prometheus/prometheus:v3.16.0@sha256:9332054523223e2ddc18d8101799d54a4a8d823b030c53216f063a6c117773cd
+    container_name: prometheus
+    # No --web.enable-lifecycle and no --web.enable-admin-api: reload is SIGHUP (scripts/monitoring-reload.sh).
+    # retention.time is the operator knob; retention.size is the fixed hard ceiling (AC-7, AC-8).
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${METRICS_RETENTION_DAYS:-15}d
+      - --storage.tsdb.retention.size=10GB
+    depends_on:
+      mon-tls:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    pids_limit: 200
+    tmpfs:
+      - /tmp
+    volumes:
+      - prometheus-data:/prometheus
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./rendered:/etc/prometheus/rendered:ro
+      - ../../pki/certs/root_ca.crt:/pki/root_ca.crt:ro
+    networks:
+      - lab-mon
+      - lab-pki
+      - lab-backend
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9090/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  alertmanager:
+    image: quay.io/prometheus/alertmanager:v0.35.1@sha256:03d4e362b9948eee910802ddac55f9175b320862a2de1fdef5206c3213875a09
+    container_name: alertmanager
+    command:
+      - --config.file=/etc/alertmanager/rendered/alertmanager.yml
+      - --storage.path=/alertmanager
+    depends_on:
+      mon-tls:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 100
+    tmpfs:
+      - /tmp
+    volumes:
+      - alertmanager-data:/alertmanager
+      # The directory (not the file) is mounted: the render script replaces files by rename.
+      - ./rendered:/etc/alertmanager/rendered:ro
+      - ../../pki/certs/root_ca.crt:/pki/root_ca.crt:ro
+    networks:
+      - lab-mon
+      - lab-backend
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9093/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    container_name: mailpit
+    # SMTP STARTTLS uses the certificate mon-tls obtained for mailpit.mon.lab.internal (read-only mount).
+    # Mailpit cannot reload it: scripts/monitoring-reload.sh restarts mailpit after a renewal.
+    command:
+      - --database=/data/mailpit.db
+      - --max=500
+      - --listen=0.0.0.0:8025
+      - --smtp=0.0.0.0:1025
+      - --enable-prometheus=0.0.0.0:9091
+      - --allowed-hosts=mailpit.lab.internal,mailpit.mon.lab.internal,mailpit
+      - --smtp-require-starttls
+      - --smtp-tls-cert=/tls/caddy/certificates/${CA_HOSTNAME:-ca.lab.internal}-9000-acme-acme-directory/mailpit.mon.lab.internal/mailpit.mon.lab.internal.crt
+      - --smtp-tls-key=/tls/caddy/certificates/${CA_HOSTNAME:-ca.lab.internal}-9000-acme-acme-directory/mailpit.mon.lab.internal/mailpit.mon.lab.internal.key
+    depends_on:
+      mon-tls:
+        condition: service_healthy
+    restart: unless-stopped
+    # read_only works only with a writable /tmp (Mailpit opens a scratch DB there); the message DB is on the volume.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 100
+    tmpfs:
+      - /tmp
+    volumes:
+      - mailpit-data:/data
+      - mon-tls-data:/tls:ro
+    networks:
+      - lab-mon
+      - lab-backend
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  # ACME client and TLS front for the machine endpoints (scrapes, alert delivery, test-sink API).
+  # Obtains one certificate per *.mon.lab.internal name from step-ca (http-01 via the lab-pki aliases).
+  mon-tls:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    container_name: mon-tls
+    environment:
+      CA_HOSTNAME: ${CA_HOSTNAME:-ca.lab.internal}
+      MON_NODE_ADDR: ${MON_NODE_ADDR:-172.31.54.1}
+    depends_on:
+      step-ca:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    # Binding :80/:443 (and exec of the caddy binary) needs this capability.
+    cap_add: [NET_BIND_SERVICE]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 100
+    tmpfs:
+      - /config
+      - /tmp
+    volumes:
+      - mon-tls-data:/data
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../../pki/certs/root_ca.crt:/pki/root_ca.crt:ro
+    networks:
+      lab-mon:
+        aliases: &mon-aliases
+          - alertmanager.mon.lab.internal
+          - mailpit.mon.lab.internal
+          - node.mon.lab.internal
+          - telegraf.mon.lab.internal
+          - blackbox.mon.lab.internal
+      lab-pki:
+        aliases: *mon-aliases
+    # Healthy only once every *.mon certificate has been issued by the lab CA.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2019/config/ && for n in alertmanager mailpit node telegraf blackbox; do find /data/caddy/certificates -name \"$$n.mon.lab.internal.crt\" | grep -q . || exit 1; done"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  # Documented NFR-3 exception (a): host network namespace for real host NIC metrics and a read-only
+  # `/` mount for per-filesystem disk usage. It listens on the lab-mon gateway address only, never on a
+  # LAN address; mon-tls fronts it. Not privileged. Starts after mon-tls so lab-mon (and its gateway) exists.
+  node-exporter:
+    image: quay.io/prometheus/node-exporter:v1.13.1@sha256:011e2d12c5bff759b90804bda642664775d7b4b127bf5148539bb82d3f590bb7
+    container_name: node-exporter
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=${MON_NODE_ADDR:-172.31.54.1}:9100
+    network_mode: host
+    depends_on:
+      mon-tls:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 100
+    volumes:
+      - /:/host:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://${MON_NODE_ADDR:-172.31.54.1}:9100/metrics"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  # Documented NFR-3 exception (b): the Docker socket, read-only, because per-Compose-service metrics
+  # come from the Docker API. A read-only bind mount does not restrict the API (root-equivalent on the
+  # host); accepted because Telegraf is non-root, read_only, cap_drop ALL, on internal lab-mon only, and
+  # mon-tls proxies only /metrics. The default entrypoint fails with cap_drop ALL; `user` skips it.
+  telegraf:
+    image: telegraf:1.40.4-alpine@sha256:cf86d98a43dc341ef551f0ed9e7d0e77363ef8be1de2fb6de4fb4103fb415da1
+    container_name: telegraf
+    user: "100:101"
+    group_add:
+      - "${DOCKER_SOCK_GID:-999}"
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 100
+    tmpfs:
+      - /tmp
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./telegraf.conf:/etc/telegraf/telegraf.conf:ro
+    networks:
+      - lab-mon
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9273/metrics"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  # HTTPS probes (CA health, certificate expiry, sample and hello reachability), verified against the lab root.
+  blackbox:
+    image: quay.io/prometheus/blackbox-exporter:v0.30.0@sha256:d3ba6493692667093eba46635d7ab4ea31bc462825572990faac0bb824bdbd95
+    container_name: blackbox
+    command:
+      - --config.file=/etc/blackbox/blackbox.yml
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 100
+    volumes:
+      - ./blackbox.yml:/etc/blackbox/blackbox.yml:ro
+      - ../../pki/certs/root_ca.crt:/pki/root_ca.crt:ro
+    networks:
+      - lab-mon
+      - lab-pki
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9115/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  prometheus-data:
+  alertmanager-data:
+  mailpit-data:
+  mon-tls-data:
+
+networks:
+  # Compose requires each included file to be self-contained; same definitions as the other services.
+  lab-mon:
+    name: lab-mon
+    internal: true
+    ipam:
+      config:
+        - subnet: ${MON_NET_SUBNET:-172.31.54.0/24}
+  lab-pki:
+    name: lab-pki
+    internal: true
+  lab-backend:
+    name: lab-backend
+    internal: true

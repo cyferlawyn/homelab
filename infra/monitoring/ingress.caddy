@@ -1,0 +1,17 @@
+# Routes for the monitoring UIs (spec 004, FR-12). The hop ingress -> component is plain HTTP on the
+# internal, egress-less lab-backend network (accepted plaintext hop). The UIs are unauthenticated:
+# anyone who can reach the ingress on the LAN can use them (documented decision).
+prometheus.lab.internal {
+	import lab_tls
+	reverse_proxy prometheus:9090
+}
+
+alertmanager.lab.internal {
+	import lab_tls
+	reverse_proxy alertmanager:9093
+}
+
+mailpit.lab.internal {
+	import lab_tls
+	reverse_proxy mailpit:8025
+}

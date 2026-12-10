@@ -1,0 +1,47 @@
+# promtool unit tests for cert-expiry.rules.yml (defaults: warning 10 days, critical 3 days).
+# time() starts at 0 in a test, so the series values are the absolute expiry in seconds.
+rule_files:
+  - ../rendered/rules/cert-expiry.rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      # 20 days left: no alert.
+      - series: 'probe_ssl_earliest_cert_expiry{job="tls-ok", instance="https://ok.lab.internal"}'
+        values: "1728000x20"
+      # 9 days left: warning only.
+      - series: 'probe_ssl_earliest_cert_expiry{job="tls-hello", instance="https://hello.lab.internal"}'
+        values: "777600x20"
+      # 2 days left: warning and critical.
+      - series: 'probe_ssl_earliest_cert_expiry{job="tls-ca", instance="https://ca.lab.internal"}'
+        values: "172800x20"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: CertificateExpiringSoon
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: tls-hello
+              instance: https://hello.lab.internal
+            exp_annotations:
+              summary: "Certificate of https://hello.lab.internal expires within 10 days"
+              description: "The certificate served by https://hello.lab.internal (probe tls-hello) has not been renewed and expires in less than 10 days."
+          - exp_labels:
+              severity: warning
+              job: tls-ca
+              instance: https://ca.lab.internal
+            exp_annotations:
+              summary: "Certificate of https://ca.lab.internal expires within 10 days"
+              description: "The certificate served by https://ca.lab.internal (probe tls-ca) has not been renewed and expires in less than 10 days."
+      - eval_time: 10m
+        alertname: CertificateExpiryCritical
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: tls-ca
+              instance: https://ca.lab.internal
+            exp_annotations:
+              summary: "Certificate of https://ca.lab.internal expires within 3 days"
+              description: "The certificate served by https://ca.lab.internal (probe tls-ca) expires in less than 3 days."
