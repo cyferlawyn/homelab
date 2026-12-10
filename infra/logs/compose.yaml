@@ -16,6 +16,9 @@ services:
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
+    # Root without DAC_OVERRIDE cannot read the 0600 secret when the invoking user owns it (CI runner);
+    # DAC_READ_SEARCH grants read access only.
+    cap_add: [DAC_READ_SEARCH]
     security_opt:
       - no-new-privileges:true
     mem_limit: 512m
