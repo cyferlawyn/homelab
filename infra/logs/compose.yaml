@@ -57,16 +57,16 @@ services:
       - --server.http.listen-addr=0.0.0.0:12345
       - --storage.path=/var/lib/alloy/data
       - /etc/alloy/config.alloy
-    # Non-root; the socket's group lets it read the Docker API, the systemd-journal group the host journal.
-    user: "473:473"
     group_add:
       - "${DOCKER_GID:-999}"
-      - "${JOURNAL_GID:-0}"
     environment:
       LOGS_USER: ${LOGS_USER:-lab}
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
+    # Root with every capability dropped except DAC_OVERRIDE: the 0600 password secret, the Alloy data volume (owned by uid 473) and the
+    # host journal belong to other users. All bind mounts are read-only, so it cannot write anywhere but its data volume.
+    cap_add: [DAC_OVERRIDE]
     security_opt:
       - no-new-privileges:true
     mem_limit: 256m

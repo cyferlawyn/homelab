@@ -8,8 +8,8 @@ ships container logs into it.
 
 ## Bootstrap
 1. `scripts/logs-bootstrap.sh` creates the random password in the git-ignored `infra/logs/secrets/logs_password`
-   (mode 0600, never overwritten) and sets `DOCKER_GID` and `JOURNAL_GID` in `.env`. It is idempotent; `scripts/ci/bootstrap.sh` runs it.
-2. Defaults live in `.env.example` (`LOGS_USER`, `LOGS_RETENTION`, `LOGS_MAX_DISK`, `LOGS_NET_SUBNET`, `DOCKER_GID`, `JOURNAL_GID`).
+   (mode 0600, never overwritten) and sets `DOCKER_GID` in `.env`. It is idempotent; `scripts/ci/bootstrap.sh` runs it.
+2. Defaults live in `.env.example` (`LOGS_USER`, `LOGS_RETENTION`, `LOGS_MAX_DISK`, `LOGS_NET_SUBNET`, `DOCKER_GID`).
 3. `scripts/ingress-render.sh` (spec 003) picks up `infra/logs/ingress.caddy`, `scripts/dns-render.sh` the
    `logs.lab.internal` record; then `docker compose up -d --wait`.
 
@@ -70,7 +70,7 @@ Adding a service needs nothing: start it and its output is collected. To exclude
 ## Collector security
 `logcollector` is the only log service with the Docker socket, mounted read-only. A `:ro` socket still grants the full Docker API
 (root-equivalent on the host); this is the documented, owner-approved exception to the constitution (spec 005, NFR-2). Mitigations: it
-runs as a non-root user with the socket's group, rootfs read-only, all capabilities dropped, `no-new-privileges`, on the internal
+runs with every capability dropped except `DAC_OVERRIDE` (needed for the 0600 password secret and its data volume; all bind mounts are read-only), rootfs read-only, `no-new-privileges`, on the internal
 `lab-logs` network only (no egress, no published ports), pinned image, config from git mounted read-only. The journal directories and
 `/etc/machine-id` are read-only mounts too. Plaintext internal hop: `logcollector` to `victorialogs` on `lab-logs` (Basic Auth, no egress).
 

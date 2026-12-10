@@ -17,6 +17,5 @@ against the plan's criteria. Candidate B (Vector) was **not** run because A pass
 ## Deviations from the plan
 - **No `stream` field.** Alloy 1.22's Docker source exposes no stdout/stderr label, so `stream` is not a stored field. The spec has no
   requirement on it; `plan.md` mentions it only as a nicety. Fields are `source`, `service`, `container`, plus `_time` and `_msg`.
-- **`JOURNAL_GID`.** The non-root collector (uid 473) needs the group of the host journal directory; `scripts/logs-bootstrap.sh` sets it in `.env`
-  next to `DOCKER_GID` (default 0 when no journal exists).
+- **Capabilities.** The collector runs as root with all capabilities dropped except `DAC_OVERRIDE`, so it can read the 0600 password secret (owned by the invoking user on a CI runner) and write its own data volume (uid 473); `victorialogs` gets `DAC_READ_SEARCH` for the secret.
 - **Docker socket group** was `999` on Docker Desktop; on a real Linux host `scripts/logs-bootstrap.sh` takes it from the socket.

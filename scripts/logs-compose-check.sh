@@ -85,9 +85,9 @@ if [ -n "$lc" ]; then
     else bad "logcollector: $p not mounted read-only"; fi
   done
   if jq -e '[.volumes[]? | select(.type == "bind" and .read_only != true)] | length == 0' <<<"$lc" >/dev/null; then ok "logcollector: no writable bind mount"; else bad "logcollector: writable bind mount"; fi
-  if jq -e '[.command[]? | select(. == "run")] | length == 1' <<<"$lc" >/dev/null && jq -e '(.user // "") != "" and (.user | startswith("0") | not)' <<<"$lc" >/dev/null; then
-    ok "logcollector: runs as a non-root user"
-  else bad "logcollector: no explicit non-root user"; fi
+  if jq -e '(.cap_add // []) == ["DAC_OVERRIDE"]' <<<"$lc" >/dev/null; then
+    ok "logcollector: only DAC_OVERRIDE added back"
+  else bad "logcollector: cap_add is not exactly [DAC_OVERRIDE]"; fi
   if jq -e '(.environment // {}) | keys | map(select(test("PASS|SECRET|TOKEN"; "i"))) | length == 0' <<<"$lc" >/dev/null; then ok "logcollector: no credential in environment"; else bad "logcollector: credential-looking environment variable"; fi
   if jq -e '[.secrets[]? | select(.source == "logs_password")] | length == 1' <<<"$lc" >/dev/null; then ok "logcollector: password from the logs_password Docker secret"; else bad "logcollector: password not from the Docker secret"; fi
 fi
