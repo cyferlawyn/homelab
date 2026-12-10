@@ -79,3 +79,25 @@ if [ -x scripts/ingress-smoke.sh ]; then
     exit 1
   fi
 fi
+
+# Spec 004 AC-11, AC-16, AC-17: static compose and TLS checks.
+if [ -x scripts/monitoring-compose-check.sh ]; then
+  if ! ./scripts/monitoring-compose-check.sh; then
+    dump
+    exit 1
+  fi
+fi
+if [ -x scripts/monitoring-check-tls.sh ]; then
+  if ! ./scripts/monitoring-check-tls.sh; then
+    dump
+    exit 1
+  fi
+fi
+
+# Spec 004: monitoring assertions (AC-1, 2, 3, 7, 8, 10, 11, 12, 14). Restarts the stack (down/up) at the end.
+if [ -x scripts/monitoring-smoke.sh ]; then
+  if ! ./scripts/monitoring-smoke.sh; then
+    dump
+    exit 1
+  fi
+fi

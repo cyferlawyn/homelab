@@ -41,7 +41,7 @@ Prerequisite: specs 001, 002 and 003 are implemented (CA, DNS, ingress, `hello` 
   - Depends on: T5
   - Done when: `scripts/monitoring-compose-check.sh` passes on `docker compose config --format json` (healthcheck, restart, `logging.driver`, image `tag@sha256`, not `latest`, no `privileged`, no Docker socket except the documented read-only `telegraf` exception, no `ports` on monitoring services) and fails on a deliberately broken copy (image without digest; added `ports`); `scripts/monitoring-check-tls.sh` finds none of `-k`, `--insecure`, `insecure_skip_verify`, `skip_verify`, `no-check-certificate` in `infra/monitoring`, `infra/*/monitoring.yml` and `scripts/monitoring-*` (its own pattern list excluded) and fails on a planted `insecure_skip_verify: true`; `git ls-files` shows only `*.example` for secret inputs; `shellcheck` clean.
 
-- [ ] T7 [P] Smoke script and CI wiring
+- [x] T7 [P] Smoke script and CI wiring
   - Files: `scripts/monitoring-smoke.sh` (pins the curl client image chosen in plan 003 T6), `scripts/ci/smoke.sh` (call `monitoring-smoke.sh`, `monitoring-compose-check.sh` and `monitoring-check-tls.sh` when present, with `dump` on failure)
   - Covers: AC-1, AC-2, AC-3, AC-7, AC-8, AC-10, AC-11, AC-12, AC-14, AC-15, AC-17
   - Depends on: T5 (and T6 for the two checks it calls; the hook calls them only when present)
