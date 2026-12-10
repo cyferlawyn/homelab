@@ -1,0 +1,6 @@
+# Route for the log store (spec 005). The hop ingress -> victorialogs is plain HTTP on the internal,
+# egress-less lab-backend network (accepted plaintext hop). Basic Auth is enforced by VictoriaLogs.
+logs.lab.internal {
+	import lab_tls
+	reverse_proxy victorialogs:9428
+}
