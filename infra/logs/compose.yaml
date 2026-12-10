@@ -1,0 +1,63 @@
+# Spec 005 / T1: log store (VictoriaLogs). Reached by humans only through the spec 003 ingress
+# (infra/logs/ingress.caddy); no host ports are published. Basic Auth is enforced by the store itself.
+services:
+  victorialogs:
+    image: victoriametrics/victoria-logs:v1.55.0@sha256:7bec543b83cbff641e4b568c6f28d8e9cd779e4eab3add9f8806c32af23ea1e1
+    container_name: victorialogs
+    # -retentionPeriod (min 1d) and -retention.maxDiskSpaceUsageBytes are the retention setting (FR-7).
+    # The password is read from the Docker secret, never from an environment variable.
+    command:
+      - -storageDataPath=/victoria-logs-data
+      - -httpListenAddr=:9428
+      - -retentionPeriod=${LOGS_RETENTION:-7d}
+      - -retention.maxDiskSpaceUsageBytes=${LOGS_MAX_DISK:-1GiB}
+      - -httpAuth.username=${LOGS_USER:-lab}
+      - -httpAuth.password=file:///run/secrets/logs_password
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 200
+    tmpfs:
+      - /tmp
+    secrets:
+      - logs_password
+    volumes:
+      - victorialogs-data:/victoria-logs-data
+    networks:
+      - lab-logs
+      - lab-backend
+    # The image has no shell or wget; -healthcheck is a TCP connect check against -httpListenAddr and
+    # does not depend on Basic Auth.
+    healthcheck:
+      test: ["CMD", "/victoria-logs-prod", "-healthcheck", "-httpListenAddr=:9428"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+secrets:
+  logs_password:
+    file: ./secrets/logs_password
+
+volumes:
+  victorialogs-data:
+
+networks:
+  # Compose requires each included file to be self-contained; same definitions as the other services.
+  lab-logs:
+    name: lab-logs
+    internal: true
+    ipam:
+      config:
+        - subnet: ${LOGS_NET_SUBNET:-172.31.55.0/24}
+  lab-backend:
+    name: lab-backend
+    internal: true

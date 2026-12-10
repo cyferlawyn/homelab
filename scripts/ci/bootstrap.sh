@@ -70,3 +70,19 @@ if [ -x scripts/monitoring-render.sh ]; then
   mv -f .env.ci.tmp .env
   ./scripts/monitoring-render.sh
 fi
+
+# Spec 005: logs defaults in the CI .env (plain assignments, no secrets), then the random store
+# password (git-ignored Docker secret) and DOCKER_GID.
+if [ -x scripts/logs-bootstrap.sh ]; then
+  {
+    if [ -f .env ]; then
+      grep -vE '^(LOGS_USER|LOGS_RETENTION|LOGS_MAX_DISK|LOGS_NET_SUBNET)=' .env || true
+    fi
+    echo "LOGS_USER=lab"
+    echo "LOGS_RETENTION=7d"
+    echo "LOGS_MAX_DISK=1GiB"
+    echo "LOGS_NET_SUBNET=172.31.55.0/24"
+  } >.env.ci.tmp
+  mv -f .env.ci.tmp .env
+  ./scripts/logs-bootstrap.sh
+fi

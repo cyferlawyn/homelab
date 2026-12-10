@@ -9,6 +9,11 @@ pki/secrets/*
 !pki/secrets/*.example
 pki-offline/
 
+# Log store credential (spec 005): only the *.example is tracked
+!infra/logs/secrets/
+infra/logs/secrets/*
+!infra/logs/secrets/*.example
+
 # Rendered DNS records contain the host IP (spec 002) – never commit
 infra/coredns/rendered/
 
