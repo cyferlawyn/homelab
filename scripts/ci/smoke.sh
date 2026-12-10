@@ -101,3 +101,14 @@ if [ -x scripts/monitoring-smoke.sh ]; then
     exit 1
   fi
 fi
+
+# Spec 004 end-to-end alert tests (AC-4, 5, 9, 13). Timings are shortened inside the script
+# (MON_DOWN_FOR=30s, lowered certificate threshold); each mode restores the stack.
+if [ -x scripts/monitoring-test-alerts.sh ]; then
+  for mode in cert down discover self; do
+    if ! ./scripts/monitoring-test-alerts.sh "$mode"; then
+      dump
+      exit 1
+    fi
+  done
+fi
