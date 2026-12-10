@@ -42,9 +42,13 @@ with the final task. Docker's own json-file logs add at most 30 MB per container
 certificate from the lab CA. Basic Auth: user `LOGS_USER`, password in `infra/logs/secrets/logs_password`.
 Always verify against the lab root, never disable verification:
 
+Keep the credential in a git-ignored netrc file instead of on the command line:
+
 ```bash
-curl --cacert pki/certs/root_ca.crt -u "lab:$(cat infra/logs/secrets/logs_password)" \
-  https://logs.lab.internal/select/vmui/
+umask 077
+printf 'machine logs.lab.internal login %s password %s\n' "$LOGS_USER" "$(cat infra/logs/secrets/logs_password)" \
+  > infra/logs/secrets/netrc
+curl --cacert pki/certs/root_ca.crt --netrc-file infra/logs/secrets/netrc https://logs.lab.internal/select/vmui/
 ```
 
 Without credentials the store answers `401`; without `--cacert` verification fails. Credentials are only ever
