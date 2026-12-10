@@ -4,7 +4,7 @@ Legend: [ ] todo · [x] done · [P] parallelizable (no dependency on sibling [P]
 
 Prerequisite: specs 001, 002 and 003 are implemented (CA, DNS, ingress, `hello` sample, `lab-backend`). T1 may start earlier, but T4 onward waits for spec 003's ingress. Every task keeps CI green: the first monitoring `compose.yaml` include (T4) ships with its `scripts/ci/bootstrap.sh` change; `scripts/ci/smoke.sh` is extended only when the script it calls exists. No task touches `.github/workflows/`.
 
-- [ ] T1 Validate plan assumptions and resolve digests (spike, no merged infra)
+- [x] T1 Validate plan assumptions and resolve digests (spike, no merged infra)
   - Files: `specs/004-metrics-alerting/research-notes.md` (findings and deviations only; digests are written into compose files in T4 and T5)
   - Covers: AC-1, AC-3, AC-10, AC-17 (de-risks)
   - Depends on: none (needs registry access and the running step-ca)
