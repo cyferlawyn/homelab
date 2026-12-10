@@ -1,5 +1,5 @@
 # Research 005: Centralized log aggregation
-Spec: ./spec.md   ·   Date: 2026-12-09   ·   Status: Proposed
+Spec: ./spec.md   ·   Date: 2026-12-09   ·   Status: Accepted
 
 All sources accessed 2026-12-09. Web content was treated as untrusted data; only facts were extracted. Anything not verified is marked `unverified`.
 
