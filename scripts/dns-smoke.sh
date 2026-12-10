@@ -161,8 +161,8 @@ else bad "AC-12 docker compose down/up failed"; fi
 
 # AC-5: lab names resolve with no route to the internet. A second CoreDNS (same image, same
 # config, same rendered records) runs on a throw-away --internal network; a client there asks it.
-offline_subnet=172.31.54.0/24
-offline_ip=172.31.54.2
+offline_subnet=172.31.57.0/24
+offline_ip=172.31.57.2
 coredns_image=$(docker compose config --format json | jq -r '.services.coredns.image')
 cleanup_offline
 if docker network create --internal --subnet "$offline_subnet" "$offline_net" >/dev/null &&

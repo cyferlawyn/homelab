@@ -22,7 +22,7 @@ Prerequisite: specs 001, 002 and 003 are implemented (CA, DNS, ingress, `hello` 
   - Depends on: T1
   - Done when: with two example `infra/*/monitoring.yml` files, `scripts/monitoring-render.sh` writes `infra/monitoring/rendered/{scrape.d/*.yml,rules/*.rules.yml,alertmanager.yml}` atomically and idempotently, with thresholds from `.env` (defaults from `.env.example`); it exits non-zero on a scrape file with `insecure_skip_verify` or a `tls_config` lacking `ca_file`; `docker run --rm` of the pinned Prometheus image passes `promtool check rules` on the rendered rules and `promtool test rules infra/monitoring/tests/*.test.yml` (the disk-filling alert fires on the synthetic series, no disk is filled); `amtool check-config` passes on the rendered Alertmanager config; `shellcheck` and `yamllint .` clean. No `compose.yaml` yet, so CI is unaffected.
 
-- [ ] T4 Core stack with CI hook: Prometheus, Alertmanager, Mailpit and `mon-tls`
+- [x] T4 Core stack with CI hook: Prometheus, Alertmanager, Mailpit and `mon-tls`
   - T1 requirements: Mailpit needs `tmpfs: /tmp` (it exits under `read_only`), `--allowed-hosts`, `--smtp-require-starttls`, healthcheck `/mailpit readyz`, `depends_on` `mon-tls` healthy, and a restart on certificate renewal (no reload support).
   - Files: `infra/monitoring/{compose.yaml,Caddyfile,ingress.caddy}`, `compose.yaml` (add `include:` for `infra/monitoring/compose.yaml`), `scripts/ci/bootstrap.sh` (append: write monitoring defaults into the CI `.env` and run `scripts/monitoring-render.sh` before `compose up`; existing PKI, DNS and ingress lines keep working), `docs/stack.md` (digests for the four images)
   - Covers: AC-1, AC-10, AC-12, AC-14 (volumes), AC-17 (partly), FR-1, FR-7, FR-8, FR-10, FR-12, NFR-3, NFR-4, NFR-5, NFR-9

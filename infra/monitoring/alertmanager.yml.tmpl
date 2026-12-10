@@ -25,8 +25,11 @@ receivers:
     email_configs:
       - to: "@ALERT_EMAIL_TO@"
         from: "@ALERT_EMAIL_FROM@"
-        smarthost: mailpit.mon.lab.internal:1025
+        # Connect by service name; the certificate is verified for the mon-tls name (the alias
+        # mailpit.mon.lab.internal belongs to mon-tls, which fronts the Mailpit API on 443).
+        smarthost: mailpit:1025
         require_tls: true
         tls_config:
           ca_file: /pki/root_ca.crt
+          server_name: mailpit.mon.lab.internal
         send_resolved: true
