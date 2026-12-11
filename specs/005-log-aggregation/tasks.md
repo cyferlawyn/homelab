@@ -27,7 +27,7 @@ Sizing: 4 tasks, each a runnable vertical slice that carries its own checks, REA
     - An authenticated query to `https://logs.lab.internal/select/logsql/query` for `service:step-ca` and for `service:hello` each returns lines carrying `source=container` and `container`.
     - No existing service's `logging:` block changed (`git diff` over the other `infra/*/compose.yaml` shows none); `yamllint` and `shellcheck` clean.
 
-- [ ] T3 Smoke script: marker emitter, search, recreate and restart resilience, wired into CI
+- [x] T3 Smoke script: marker emitter, search, recreate and restart resilience, wired into CI
   - Files: `infra/logs/compose.test.yaml` (`logmark` service on the existing BusyBox pin, prints a unique line passed in by the script; started only by the smoke script), `scripts/logs-smoke.sh`, `scripts/ci/smoke.sh` (guarded `[ -x scripts/logs-smoke.sh ]` call with `dump` on failure, placed before the ingress smoke that restarts the stack), `infra/logs/README.md` (searching and filtering with example LogsQL and `curl --cacert` queries; troubleshooting)
   - Covers: AC-2, AC-3, AC-4, AC-8, AC-9, AC-10, AC-11, AC-13, AC-14 (sections written so far), AC-15, FR-6, FR-8, FR-9
   - Depends on: T2
