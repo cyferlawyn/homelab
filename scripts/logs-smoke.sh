@@ -190,8 +190,9 @@ else ok "AC-10 no verification-disabling flag in infra/logs or scripts/logs-*.sh
 
 # ---- AC-11: Basic Auth on the API and the UI --------------------------------------------------------
 for path in /select/vmui/ /select/logsql/query; do
-  nocred=$(client lab-dns -sS --max-time 20 -o /dev/null -w '%{http_code}' "https://$name$path" 2>/dev/null || true)
-  withcred=$(authed -sS --max-time 20 -o /dev/null -w '%{http_code}' "https://$name$path" 2>/dev/null || true)
+  extra=(); [ "$path" = /select/logsql/query ] && extra=(--data-urlencode "query=*" -d limit=1)
+  nocred=$(client lab-dns -sS --max-time 20 -o /dev/null -w '%{http_code}' "${extra[@]}" "https://$name$path" 2>/dev/null || true)
+  withcred=$(authed -sS --max-time 20 -o /dev/null -w '%{http_code}' "${extra[@]}" "https://$name$path" 2>/dev/null || true)
   if [ "$nocred" = 401 ]; then ok "AC-11 $path without credentials -> 401"; else bad "AC-11 $path without credentials -> $nocred"; fi
   if [ "$withcred" = 200 ]; then ok "AC-11 $path with credentials -> 200"; else bad "AC-11 $path with credentials -> $withcred"; fi
 done
