@@ -128,11 +128,11 @@ Fields: `service` (Compose service), `container`, `source` (`container`), `_time
 - **Certificate error:** pass `--cacert pki/certs/root_ca.crt`; never turn verification off.
 - **Lines lost after an outage:** the collector retries for a few minutes; longer store outages drop what Docker's json-file rotation
   (10 MiB x 3 per container) already discarded.
-- **Checks:** `scripts/logs-smoke.sh` (run by `scripts/ci/smoke.sh`) emits a marker from `infra/logs/compose.test.yaml`, finds it,
+- **Checks:** `scripts/logs-smoke.sh` (parts under `scripts/logs-smoke.d/`, rerun one with `scripts/logs-smoke.sh <part>`; run by `scripts/ci/smoke.sh`) emits a marker from `infra/logs/compose.test.yaml`, finds it,
   recreates the emitter, restarts the collector and the store, and checks Basic Auth, TLS and DNS.
 
 ## Checks
 - `scripts/logs-compose-check.sh`: static assertions (store and collector) on the resolved compose config (run by `scripts/ci/smoke.sh`).
 - `scripts/logs-test-retention.sh`: retention enforcement (run by `scripts/ci/nightly.sh`).
-- `scripts/logs-smoke.sh`: end-to-end checks with a marker emitter (run by `scripts/ci/smoke.sh`).
+- `scripts/logs-smoke.sh`: end-to-end checks with a marker emitter (run by `scripts/ci/smoke.sh`). It is split into parts under `scripts/logs-smoke.d/` (`search`, `resilience`, `tls-auth`, `network`, `host`, `fresh-volumes`); a failed run names the failed parts, and `scripts/logs-smoke.sh <part>...` reruns only those against the running stack (`--list` shows the ACs per part).
 - `scripts/logs-docs-check.sh`: README headings, `LOGS_RETENTION` and the stated disk bound (run by `scripts/ci/smoke.sh`).
