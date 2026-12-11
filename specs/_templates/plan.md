@@ -1,5 +1,5 @@
 # Plan NNN: <title>
-Spec: ./spec.md
+Status: Approved (set when written: merging the PR is the approval)   ·   Spec: ./spec.md
 
 ## Architecture overview (include a mermaid diagram)
 ## Services & images (pinned versions)

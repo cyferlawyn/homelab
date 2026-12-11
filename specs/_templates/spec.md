@@ -1,5 +1,5 @@
 # Spec NNN: <title>
-Status: Draft | Approved   ·   Issue: #<n>   ·   Needs research: yes | no
+Status: Approved (set when written: merging the PR is the approval)   ·   Issue: #<n>   ·   Needs research: yes | no
 
 ## Problem / Motivation
 ## User stories

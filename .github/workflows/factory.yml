@@ -33,7 +33,7 @@ jobs:
       pull-requests: write
       issues: write
       id-token: write
-      actions: read
+      actions: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -63,6 +63,23 @@ jobs:
           LABEL: ${{ github.event.label.name }}
           ISSUE_NUM: ${{ github.event.issue.number }}
 
+      # Implementation commits straight to story/<spec dir> (no task PRs). Remember how many tasks were open
+      # so the run can advance the chain only when it made progress.
+      - name: Count open tasks before the run
+        id: before
+        if: steps.stage.outputs.name == 'implement'
+        env:
+          ISSUE: ${{ steps.stage.outputs.issue }}
+        run: |
+          spec=$(git grep -lE "Issue: #${ISSUE}( |$)" origin/main -- 'specs/*/spec.md' | head -1 | sed 's/^origin\/main://' || true)
+          [ -n "$spec" ] || { echo "No spec for issue #$ISSUE"; exit 0; }
+          story="story/$(basename "$(dirname "$spec")")"
+          ref=origin/main
+          git rev-parse -q --verify "origin/$story" >/dev/null && ref="origin/$story"
+          echo "story=$story" >> "$GITHUB_OUTPUT"
+          echo "tasks=$(dirname "$spec")/tasks.md" >> "$GITHUB_OUTPUT"
+          echo "open=$(git show "$ref:$(dirname "$spec")/tasks.md" | grep -cE '^- \[ \] T[0-9]+' || true)" >> "$GITHUB_OUTPUT"
+
       - name: Run stage agent
         id: agent
         uses: anthropics/claude-code-action@v1
@@ -83,3 +100,30 @@ jobs:
           path: ${{ steps.agent.outputs.execution_file }}
           retention-days: 14
           if-no-files-found: ignore
+
+      # Direct-commit flow: after a successful implement run, start the next task or finish the story.
+      # Dispatches (not label events) are used because GITHUB_TOKEN events do not trigger workflows.
+      # Stops quietly on needs-info or when the run pushed nothing (no progress), so it cannot loop.
+      - name: Advance the story
+        if: steps.stage.outputs.name == 'implement' && steps.before.outputs.story != '' && steps.agent.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          ISSUE: ${{ steps.stage.outputs.issue }}
+          STORY: ${{ steps.before.outputs.story }}
+          TASKS: ${{ steps.before.outputs.tasks }}
+          BEFORE: ${{ steps.before.outputs.open }}
+        run: |
+          if gh api "repos/$REPO/issues/$ISSUE" --jq '[.labels[].name] | index("needs-info") // "none"' | grep -qv none; then
+            echo "Issue #$ISSUE is labelled needs-info; chain paused."; exit 0
+          fi
+          git fetch -q origin "$STORY" || { echo "No story branch yet; nothing to advance."; exit 0; }
+          after=$(git show "origin/$STORY:$TASKS" | grep -cE '^- \[ \] T[0-9]+' || true)
+          echo "Open tasks: $BEFORE before, $after after."
+          if [ "$after" = 0 ]; then
+            gh workflow run factory.yml --repo "$REPO" -f stage=finalize -f issue="$ISSUE"
+          elif [ "$after" -lt "$BEFORE" ]; then
+            gh workflow run factory.yml --repo "$REPO" -f stage=implement -f issue="$ISSUE"
+          else
+            echo "::warning::No task was completed in this run; not dispatching the next one."
+          fi
