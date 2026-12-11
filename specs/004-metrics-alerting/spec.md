@@ -1,5 +1,5 @@
 # Spec 004: Metrics collection and alerting for the lab
-Status: Approved   ·   Issue: #40   ·   Needs research: yes
+Status: Implemented   ·   Issue: #40   ·   Needs research: yes
 
 ## Problem / Motivation
 The lab has no view of how its services and host are doing. Failures (a service stopped, a certificate close to expiry, a full disk) are found only when something breaks and has to be debugged blind. The lab needs one place that collects metrics from the host and the Compose services, keeps them for a bounded and configurable time, and raises alerts for the failures that matter. It also fulfils the wish for CA metrics from spec 001 (NFR-4). Everything must stay LAN-only, use TLS with certificates from the lab CA (spec 001), use the lab names from spec 002, and work offline once images are pulled.
