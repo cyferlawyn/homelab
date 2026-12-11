@@ -4,7 +4,7 @@ Living list of components chosen for the lab. The Architect updates it in each p
 
 | Component | Purpose | Version | Spec | Notes |
 |-----------|---------|---------|------|-------|
-| step-ca (`smallstep/step-ca`) | Internal CA (online intermediate, ACME) | 0.30.2 | [001](../specs/001-internal-ca/spec.md) | Pinned by digest in plan; ADR [0001](adr/0001-internal-ca-step-ca.md); ACME provisioner only |
+| step-ca (`smallstep/step-ca`) | Internal CA (online intermediate, ACME) | 0.30.2 | [001](../specs/001-internal-ca/spec.md) | Pinned by digest in plan; ADR [0001](adr/0001-internal-ca-step-ca.md); ACME provisioner only. Since [011](../specs/011-healthy-lab-hygiene/spec.md) run as the local image `homelab/step-ca:0.30.2` (same digest, adds only `/home/step/db` owned by `step`); no init container; ADR [0007](adr/0007-oneshot-free-ca-and-declared-exemptions.md) |
 | step-cli (`smallstep/step-cli`) | One-shot PKI bootstrap, rotation, manual issuance | 0.31.0 | [001](../specs/001-internal-ca/spec.md) | Not a long-running service |
 | Caddy (`caddy`) | Sample ACME client / HTTPS server | 2.11.9-alpine | [001](../specs/001-internal-ca/spec.md) | Client role only; reusable pattern for later services |
 | Caddy (`caddy`) as `ingress` | LAN-only TLS reverse proxy for `<name>.lab.internal`; per-service route files; per-name ACME (http-01) from step-ca | 2.11.9-alpine | [003](../specs/003-reverse-proxy/spec.md) | Same digest as the 001 sample; ADR [0003](adr/0003-ingress-caddy.md); also runs the `hello` sample backend (`hello.lab.internal`) |
