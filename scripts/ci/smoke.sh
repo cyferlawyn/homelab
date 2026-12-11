@@ -113,6 +113,14 @@ if [ -x scripts/monitoring-docs-check.sh ]; then
   fi
 fi
 
+# Spec 011 AC-5: the certificate and container-down rules hold no hard-coded job, instance or service name.
+if [ -x scripts/monitoring-rules-check.sh ]; then
+  if ! ./scripts/monitoring-rules-check.sh; then
+    dump
+    exit 1
+  fi
+fi
+
 # Spec 004 AC-11, AC-16, AC-17: static compose and TLS checks.
 if [ -x scripts/monitoring-compose-check.sh ]; then
   if ! ./scripts/monitoring-compose-check.sh; then

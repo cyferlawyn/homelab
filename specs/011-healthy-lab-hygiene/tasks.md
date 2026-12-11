@@ -15,7 +15,7 @@ Sizing: 3 tasks, one per outcome, each a runnable vertical slice with its own ch
     - A negative test shows `scripts/pki-check-config.sh` fails on a Dockerfile `FROM` without digest.
     - `docker compose config -q`, `yamllint .`, `shellcheck`, `scripts/ci/smoke.sh` and `scripts/monitoring-test-alerts.sh` are green locally.
 
-- [ ] T2 Certificate expiry alerts ignore self-renewed certificates
+- [x] T2 Certificate expiry alerts ignore self-renewed certificates
   - Files: `infra/step-ca/monitoring.yml` (`ca` probe: relabel `self_renewed: "true"`), `infra/monitoring/rules/cert-expiry.rules.yml.tmpl` (select `probe_ssl_earliest_cert_expiry{self_renewed!="true"}` in both alerts), `infra/monitoring/tests/cert-expiry.test.yml` (24 h self-renewed case without alert; unlabelled below-threshold cases still fire), `infra/monitoring/tests/service-down.test.yml` (keep the `ProbeFailed` case for the `ca` probe), `scripts/monitoring-rules-check.sh` (new: fails when a rendered rule hard-codes a `job`, `instance` or `com_docker_compose_service` value; negative test with a temporary bad rule), `scripts/monitoring-docs-check.sh` (heading "Self-renewed certificates"), `infra/monitoring/README.md` (section "Self-renewed certificates": the `self_renewed` convention, why the CA endpoint is exempt, that `ProbeFailed` covers a failed renewal), `scripts/ci/smoke.sh` (guarded call of `monitoring-rules-check.sh`), `docs/stack.md` (note only if a convention row is useful)
   - Covers: AC-1, AC-2, AC-3, AC-5 (certificate part), AC-11, AC-13 (monitoring heading, part), FR-1, FR-2, FR-8, FR-9, NFR-4
   - Depends on: T1 (shares `scripts/ci/smoke.sh` and docs; ordering keeps conflicts out)

@@ -2,8 +2,12 @@ groups:
   - name: cert-expiry
     interval: @MON_EVAL_INTERVAL@
     rules:
+      # Certificates that their server renews itself on a short lifetime (the CA's own 24 h server
+      # certificate) carry the target label self_renewed="true", set in the probe job of the service
+      # (spec 011). They are always below these thresholds by design, so they are excluded here; a
+      # failed self-renewal makes the certificate expire, which fails verification and fires ProbeFailed.
       - alert: CertificateExpiringSoon
-        expr: (probe_ssl_earliest_cert_expiry - time()) < @MON_CERT_WARN_DAYS@ * 86400
+        expr: (probe_ssl_earliest_cert_expiry{self_renewed!="true"} - time()) < @MON_CERT_WARN_DAYS@ * 86400
         for: 1m
         labels:
           severity: warning
@@ -12,7 +16,7 @@ groups:
           description: "The certificate served by {{ $labels.instance }} (probe {{ $labels.job }}) has not been renewed and expires in less than @MON_CERT_WARN_DAYS@ days."
 
       - alert: CertificateExpiryCritical
-        expr: (probe_ssl_earliest_cert_expiry - time()) < @MON_CERT_CRIT_DAYS@ * 86400
+        expr: (probe_ssl_earliest_cert_expiry{self_renewed!="true"} - time()) < @MON_CERT_CRIT_DAYS@ * 86400
         for: 1m
         labels:
           severity: critical

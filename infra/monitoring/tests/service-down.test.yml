@@ -15,7 +15,7 @@ tests:
       # Monitoring components are covered by monitoring-self, not by TargetDown.
       - series: 'up{job="node-exporter", instance="node.mon.lab.internal:443"}'
         values: "0x12"
-      - series: 'probe_success{job="ca", instance="https://ca.lab.internal:9000/health"}'
+      - series: 'probe_success{job="ca", instance="https://ca.lab.internal:9000/health", self_renewed="true"}'
         values: "1 1 0x10"
     alert_rule_test:
       - eval_time: 3m
@@ -37,6 +37,7 @@ tests:
           - exp_labels:
               severity: critical
               job: ca
+              self_renewed: "true"
               instance: https://ca.lab.internal:9000/health
             exp_annotations:
               summary: "Probe of https://ca.lab.internal:9000/health fails"

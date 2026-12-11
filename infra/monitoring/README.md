@@ -76,6 +76,24 @@ List currently firing alerts:
 `curl --cacert pki/certs/root_ca.crt https://alertmanager.lab.internal/api/v2/alerts?active=true`
 or open `https://alertmanager.lab.internal` or the Alerts page of Prometheus.
 
+### Self-renewed certificates
+Some servers renew their own certificate on a short lifetime. The CA issues its own server certificate (the
+one `https://ca.lab.internal:9000` presents) with 24 hours and renews it itself, so its remaining lifetime is
+always below `MON_CERT_WARN_DAYS` and `MON_CERT_CRIT_DAYS` and the expiry alerts would fire on a healthy lab
+(spec 011). Such an endpoint is declared **in its own probe job**: add this to the job's `relabel_configs` in
+`infra/<service>/monitoring.yml` (see `infra/step-ca/monitoring.yml`):
+
+```yaml
+      - target_label: self_renewed
+        replacement: "true"
+```
+
+The expiry rules select `probe_ssl_earliest_cert_expiry{self_renewed!="true"}`, so a labelled endpoint is left
+out of `CertificateExpiringSoon` and `CertificateExpiryCritical` but stays probed and keeps its
+`probe_ssl_earliest_cert_expiry` metric. An unreachable CA, or a certificate that was not renewed and has
+expired (it then fails verification), still fires `ProbeFailed`. No rule names a job or instance; the check
+`scripts/monitoring-rules-check.sh` fails if one does.
+
 ## Retention
 `METRICS_RETENTION_DAYS` (default 15) sets `--storage.tsdb.retention.time`; a fixed ceiling
 `--storage.tsdb.retention.size=10GB` (edit `compose.yaml` to change it) applies as well, so the TSDB uses at most
