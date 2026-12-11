@@ -17,7 +17,7 @@ Sizing: 4 tasks, each a runnable vertical slice that carries its own checks, REA
     - `scripts/logs-test-retention.sh` (also run by `scripts/ci/nightly.sh`) starts a throw-away store with the shortest retention accepted by the image on its own volume and network, pushes an old and a fresh entry, waits the bounded time, asserts only the fresh one is returned and cleans up; the lab stack is untouched.
     - `scripts/pki-smoke.sh`, `scripts/dns-smoke.sh` and the ingress smoke still pass; `shellcheck` and `yamllint .` clean.
 
-- [ ] T2 Collector: `logcollector` ships container logs into the store
+- [x] T2 Collector: `logcollector` ships container logs into the store
   - Files: `infra/logs/compose.yaml` (add `logcollector`, volume `logcollector-data`, read-only mounts for the Docker socket, `/var/log/journal`, `/run/log/journal`, `/etc/machine-id` and the config, `group_add: [${DOCKER_GID}]`), `infra/logs/config.alloy` (container discovery with the `logs.exclude=true` opt-out, fields `source`, `service`, `container`, `stream`; journal source tagged `source=host`; push with Basic Auth from the secret), `scripts/logs-compose-check.sh` (extend to `logcollector`), `infra/logs/README.md` (what is collected, add or exclude a service, the documented Docker-socket exception and the two plaintext internal hops), `docs/stack.md` (image tag and digest), `specs/005-log-aggregation/research-notes.md` (spike results and deviations, only if any)
   - Covers: AC-1, AC-4 (mechanism), AC-12, FR-2, FR-3, FR-4 (mechanism), FR-5, FR-8 (mechanism), FR-11, NFR-2, NFR-3, NFR-4
   - Depends on: T1

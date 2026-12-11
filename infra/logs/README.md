@@ -3,8 +3,8 @@
 Spec: [005](../../specs/005-log-aggregation/spec.md) · Plan: [plan](../../specs/005-log-aggregation/plan.md) ·
 ADR: [0005](../../docs/adr/0005-logs-victorialogs.md)
 
-`victorialogs` (VictoriaLogs, open-source tag) is the log store, query API (LogsQL) and UI. The collector
-(`logcollector`) is added by a later task of the spec; this section set covers the store.
+`victorialogs` (VictoriaLogs, open-source tag) is the log store, query API (LogsQL) and UI; `logcollector` (Grafana Alloy)
+ships container logs into it.
 
 ## Bootstrap
 1. `scripts/logs-bootstrap.sh` creates the random password in the git-ignored `infra/logs/secrets/logs_password`
@@ -54,6 +54,26 @@ curl --cacert pki/certs/root_ca.crt --netrc-file infra/logs/secrets/netrc https:
 Without credentials the store answers `401`; without `--cacert` verification fails. Credentials are only ever
 Docker secrets or git-ignored files; `infra/logs/secrets/logs_password.example` is the only tracked file there.
 
+## What is collected
+`logcollector` (Grafana Alloy, config in `infra/logs/config.alloy`) lists the running containers through the Docker API, follows
+new, recreated and restarted ones automatically (discovery refresh every 5 s) and pushes every line to the store. Existing
+services need no change: the json-file log driver stays as it is. Each line carries the fields `source=container`, `service`
+(the Compose service name; the container name for non-Compose containers) and `container`, plus `_time` and `_msg`.
+The collector's positions live in the volume `logcollector-data`, so a restart resumes where it stopped. Collector and store are
+collected like any other service and stay readable with `docker logs`. The host journal is added with `source=host` (see
+*Host logs* once written by the last task of the spec).
+
+## Add or exclude a service
+Adding a service needs nothing: start it and its output is collected. To exclude one, give it the label `logs.exclude=true`
+(`labels: ["logs.exclude=true"]` in its Compose file) and recreate it.
+
+## Collector security
+`logcollector` is the only log service with the Docker socket, mounted read-only. A `:ro` socket still grants the full Docker API
+(root-equivalent on the host); this is the documented, owner-approved exception to the constitution (spec 005, NFR-2). Mitigations: it
+runs with every capability dropped except `DAC_OVERRIDE` (needed for the 0600 password secret and its data volume; all bind mounts are read-only), rootfs read-only, `no-new-privileges`, on the internal
+`lab-logs` network only (no egress, no published ports), pinned image, config from git mounted read-only. The journal directories and
+`/etc/machine-id` are read-only mounts too. Plaintext internal hop: `logcollector` to `victorialogs` on `lab-logs` (Basic Auth, no egress).
+
 ## Checks
-- `scripts/logs-compose-check.sh`: static assertions on the resolved compose config (run by `scripts/ci/smoke.sh`).
+- `scripts/logs-compose-check.sh`: static assertions (store and collector) on the resolved compose config (run by `scripts/ci/smoke.sh`).
 - `scripts/logs-test-retention.sh`: retention enforcement (run by `scripts/ci/nightly.sh`).
