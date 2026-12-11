@@ -1,3 +1,5 @@
+# shellcheck shell=bash
+# shellcheck disable=SC2034  # poll_timeout, host_ip, ... are used by the parts that source this file
 # Shared helpers for the parts of scripts/logs-smoke.sh (sourced, never run directly).
 # Clients are throw-away containers on lab-dns that use the lab DNS (--dns $DNS_BIND_ADDR), verify against the
 # lab root and never disable verification. The credential reaches a client only as a read-only netrc file in a
