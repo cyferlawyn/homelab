@@ -81,7 +81,7 @@ if [ -x scripts/logs-bootstrap.sh ]; then
     echo "LOGS_USER=lab"
     echo "LOGS_RETENTION=7d"
     echo "LOGS_MAX_DISK=1GiB"
-    echo "LOGS_NET_SUBNET=172.31.55.0/24"
+    echo "LOGS_NET_SUBNET=172.31.58.0/24"
   } >.env.ci.tmp
   mv -f .env.ci.tmp .env
   ./scripts/logs-bootstrap.sh
