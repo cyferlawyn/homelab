@@ -1,5 +1,5 @@
 # Research NNN: <title>
-Spec: ./spec.md   ·   Date: YYYY-MM-DD   ·   Status: Proposed | Accepted
+Spec: ./spec.md   ·   Date: YYYY-MM-DD   ·   Status: Accepted (set when written: merging the PR is the acceptance)
 
 ## Context & constraints
 Relevant requirements from the spec and existing stack components this must integrate with.
