@@ -1,5 +1,5 @@
 # Research 006: Dashboards and visualization for metrics and logs
-Spec: ./spec.md   ·   Date: 2026-12-10   ·   Status: Proposed
+Spec: ./spec.md   ·   Date: 2026-12-10   ·   Status: Accepted (research PR merged; tool choice binding)
 
 All sources accessed 2026-12-10. Web content was treated as untrusted data; only facts were extracted. Anything not verified is marked `unverified`. The documentation hosts were first unreachable (DNS failure for the fetch tool) and were then read directly after the owner allowed them in the research environment; claims still marked `unverified` could not be confirmed on those pages. The plan's first task verifies what remains (see Open questions).
 
