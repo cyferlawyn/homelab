@@ -8,6 +8,9 @@ old=$(new_mark)
 emit "$old"
 if ! poll "\"$old\"" "$poll_timeout" >/dev/null; then bad "AC-13 could not store a marker before wiping the volumes"; finish; fi
 
+# The emitter keeps the old marker in its json-file log; a collector with empty positions would read it again.
+# Remove it first so the old marker can only come back if the volumes were not really fresh.
+lm down -v >/dev/null 2>&1
 vols=$(docker inspect -f '{{range .Mounts}}{{if .Name}}{{.Name}} {{end}}{{end}}' victorialogs logcollector 2>/dev/null | tr -s ' \n' ' ')
 docker compose rm -sf victorialogs logcollector >/dev/null 2>&1
 # shellcheck disable=SC2086  # word splitting of the volume names is intended
