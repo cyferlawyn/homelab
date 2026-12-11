@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Spec 005 smoke checks (AC-2, 3, 4, 8, 9, 10, 11, 13, 15). Expects the stack up and healthy
+# Spec 005 smoke checks (AC-2, 3, 4, 5, 8, 9, 10, 11, 13, 15). Expects the stack up and healthy
 # (`docker compose up -d --wait`) after scripts/ci/bootstrap.sh. Clients are throw-away containers on lab-dns
 # that use the lab DNS (--dns $DNS_BIND_ADDR), verify against the lab root and never disable verification.
 # The credential reaches a client only as a read-only netrc file in a private temp directory (never as an
@@ -107,6 +107,30 @@ poll() {
 new_mark() { printf 'MARK-%s' "$(cat /proc/sys/kernel/random/uuid 2>/dev/null || date +%s%N)"; }
 emit() { MARK=$1 lm up -d --force-recreate --wait logmark >/dev/null 2>&1; }
 
+
+# ---- AC-5: host journal entries are collected and tagged source=host -----------------------------------
+# Needs `logger` and a systemd journal on the host that the runner can write. If either is missing the check is
+# skipped with a visible notice (never a silent pass); the README's *Host logs* section has the manual steps.
+host_check() {
+  local hm out_host src
+  if ! command -v logger >/dev/null 2>&1 || ! command -v journalctl >/dev/null 2>&1; then
+    echo "SKIP AC-5 host journal check: logger/journalctl not available on this host (manual check in infra/logs/README.md, Host logs)"
+    return 0
+  fi
+  hm="MARK-HOST-$(cat /proc/sys/kernel/random/uuid 2>/dev/null || date +%s%N)"
+  logger -t logs-smoke "$hm" || true
+  sleep 1
+  if ! journalctl -t logs-smoke --since "-2min" --no-pager 2>/dev/null | grep -q "$hm"; then
+    echo "SKIP AC-5 host journal check: the host journal did not record the logger line (no readable journal on this runner; manual check in infra/logs/README.md, Host logs)"
+    return 0
+  fi
+  if out_host=$(poll "source:host \"$hm\"" "$poll_timeout"); then
+    src=$(jq -r '.source' <<<"$(head -n 1 <<<"$out_host")" 2>/dev/null || true)
+    if [ "$src" = host ]; then ok "AC-5 host marker $hm found with source=host"; else bad "AC-5 host marker has source='$src'"; fi
+  else bad "AC-5 host marker not found within ${poll_timeout}s"; fi
+  src=$(jq -r '.source' <<<"$(head -n 1 <<<"$out")" 2>/dev/null || true)
+  if [ "$src" = container ]; then ok "AC-5 the container marker carries source=container"; else bad "AC-5 container marker has source='$src'"; fi
+}
 docker pull -q "$client_image" >/dev/null
 docker pull -q "$busybox_image" >/dev/null
 make_netrc
@@ -183,6 +207,8 @@ code=$(docker run --rm --network "$offline_net" --read-only --cap-drop ALL --sec
 if [ "$code" = 200 ]; then ok "AC-15 query works from an internal-only network (no internet)"; else bad "AC-15 internal-only client got '$code'"; fi
 docker network disconnect "$offline_net" ingress >/dev/null 2>&1 || true
 docker network rm "$offline_net" >/dev/null 2>&1 || true
+
+host_check
 
 # ---- AC-13: fresh log volumes, then bootstrap and up: the AC-2 query works with no manual step -----------
 vols=$(docker inspect -f '{{range .Mounts}}{{if .Name}}{{.Name}} {{end}}{{end}}' victorialogs logcollector 2>/dev/null | tr -s ' \n' ' ')

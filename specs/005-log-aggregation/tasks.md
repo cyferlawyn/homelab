@@ -43,7 +43,7 @@ Sizing: 4 tasks, each a runnable vertical slice that carries its own checks, REA
     - (AC-15) a client using only the lab DNS resolves `logs.lab.internal` to `LAB_HOST_IPV4` and queries succeed from an internal-only network.
     - The script removes `logmark` and the client afterwards; every README example query is run once and returns the documented kind of result; `shellcheck` and `yamllint` clean.
 
-- [ ] T4 Host logs, README completion and measured resource bound
+- [x] T4 Host logs, README completion and measured resource bound
   - Files: `scripts/logs-smoke.sh` (host check as a separate function), `infra/logs/config.alloy` (only if the host-journal findings require adjusting labels), `infra/logs/README.md` (remaining sections: host logs with the manual check, retention and disk bound from measurement, manual LAN-device check; all seven headings), `scripts/logs-docs-check.sh` and its guarded call in `scripts/ci/smoke.sh`, `infra/logs/compose.yaml` (adjust `mem_limit` only if measurements demand), `.env.example` (only if a default changes), `docs/stack.md` (consistency)
   - Covers: AC-5, AC-6 (README names the value), AC-7 (bound stated from measurement), AC-14, AC-15 (manual check documented), FR-4, FR-5, FR-12, NFR-5
   - Depends on: T3

@@ -32,10 +32,23 @@ data directory would exceed the cap. Change either in `.env` and run `docker com
 three days old is not returned, a fresh one is.
 
 ## Disk usage
-The store lives in the volume `victorialogs-data`; it survives `down`/`up` and is removed by `down -v`. The disk is
-bounded by `LOGS_MAX_DISK` plus headroom for partitions that are still being written; the measured bound is added
-with the final task. Docker's own json-file logs add at most 30 MB per container (unchanged). Check usage with
-`docker system df -v` or `docker run --rm -v homelab_victorialogs-data:/d busybox du -sh /d`.
+The store lives in the volume `victorialogs-data`; it survives `down`/`up` and is removed by `down -v`. The disk is bounded by
+`LOGS_MAX_DISK` (default `1GiB`): when the partitions exceed it, the oldest day partitions are deleted. Whole days are the unit,
+so the size briefly overshoots the cap. **Upper bound: plan for about twice `LOGS_MAX_DISK`** (about 2 GiB with the defaults),
+plus Docker's own json-file logs, at most 30 MB per container (unchanged).
+
+Measured in a scratch run (not the lab store): cap 50 MiB, five day partitions of about 20 MB each, six rounds of ingestion
+(about 4 million lines). The store grew to a peak of 98 MB (about 1.9 x the cap) while partitions were being written, deletion of the
+oldest days was logged (`scheduled to be deleted because the total size of partitions exceeds -retention.maxDiskSpaceUsageBytes`),
+and it settled at 57 MB (cap plus one day). Entries for an already deleted day are skipped. The time limit `LOGS_RETENTION` applies
+as well; whichever is hit first wins. Check usage with `docker system df -v` or
+`docker run --rm -v homelab_victorialogs-data:/d busybox du -sh /d`.
+
+### Resource use
+`docker stats --no-stream` on the two services after the marker emitter had run and the pair had been idle for 5 minutes
+(Docker Desktop, 2026-12-11): `victorialogs` 45 MiB (limit 512 MiB, 0.3 % CPU), `logcollector` 148 MiB (limit 256 MiB, 5 % CPU).
+Together about 193 MiB, above the ~150 MB target from the plan; Alloy dominates. The limits stay, and the owner revisits the
+numbers once the whole stack runs (spec decision).
 
 ## Access and TLS
 `https://logs.lab.internal` (UI at `/select/vmui/`, API at `/select/logsql/query`) through the spec 003 ingress, with a
@@ -60,12 +73,31 @@ new, recreated and restarted ones automatically (discovery refresh every 5 s) an
 services need no change: the json-file log driver stays as it is. Each line carries the fields `source=container`, `service`
 (the Compose service name; the container name for non-Compose containers) and `container`, plus `_time` and `_msg`.
 The collector's positions live in the volume `logcollector-data`, so a restart resumes where it stopped. Collector and store are
-collected like any other service and stay readable with `docker logs`. The host journal is added with `source=host` (see
-*Host logs* once written by the last task of the spec).
+collected like any other service and stay readable with `docker logs`. The host journal is added with `source=host` (see *Host logs*).
 
 ## Add or exclude a service
 Adding a service needs nothing: start it and its output is collected. To exclude one, give it the label `logs.exclude=true`
 (`labels: ["logs.exclude=true"]` in its Compose file) and recreate it.
+
+## Host logs
+The collector also reads the host's systemd journal (kernel, `docker.service` and other system units) from the read-only mounts
+`/var/log/journal` and `/run/log/journal`. Entries carry `source=host`, `service=<systemd unit>` and `priority`; container lines carry
+`source=container`. Auth logs and files outside the journal are out of scope.
+
+Manual check on the lab host (the same one `scripts/logs-smoke.sh` runs when `logger` and a journal are available; otherwise it
+prints a `SKIP` notice, never a silent pass):
+
+```bash
+logger -t logs-smoke "MARK-HOST-manual-1"
+curl --cacert pki/certs/root_ca.crt --netrc-file infra/logs/secrets/netrc https://logs.lab.internal/select/logsql/query   --data-urlencode 'query=source:host "MARK-HOST-manual-1"'
+```
+
+The result must contain `"source":"host"`. If the journal is volatile (only `/run/log/journal`) it is still read; if neither directory
+exists on the host the collector simply produces no host entries.
+
+## Manual check from a LAN device
+On a device that uses the lab DNS and trusts the lab root (see the PKI README), open `https://logs.lab.internal/select/vmui/`, log in
+and run `service:step-ca`. The browser must show no certificate warning.
 
 ## Collector security
 `logcollector` is the only log service with the Docker socket, mounted read-only. A `:ro` socket still grants the full Docker API
@@ -103,3 +135,4 @@ Fields: `service` (Compose service), `container`, `source` (`container`), `_time
 - `scripts/logs-compose-check.sh`: static assertions (store and collector) on the resolved compose config (run by `scripts/ci/smoke.sh`).
 - `scripts/logs-test-retention.sh`: retention enforcement (run by `scripts/ci/nightly.sh`).
 - `scripts/logs-smoke.sh`: end-to-end checks with a marker emitter (run by `scripts/ci/smoke.sh`).
+- `scripts/logs-docs-check.sh`: README headings, `LOGS_RETENTION` and the stated disk bound (run by `scripts/ci/smoke.sh`).
