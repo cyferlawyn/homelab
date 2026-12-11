@@ -1,6 +1,6 @@
 name: Factory fix-ci
 
-# Closes the loop: when CI fails on a PR opened by a factory agent, run the CI Fixer agent on that branch.
+# Closes the loop: when CI fails on a PR opened by a factory agent (including the story -> main PR), run the CI Fixer agent on that branch.
 # Capped at 2 fix attempts per PR (enforced in .claude/commands/fix-ci.md); then it hands over to a human.
 on:
   workflow_run:
@@ -23,7 +23,7 @@ jobs:
        startsWith(github.event.workflow_run.head_branch, 'research/') ||
        startsWith(github.event.workflow_run.head_branch, 'plan/') ||
        startsWith(github.event.workflow_run.head_branch, 'tasks/') ||
-       startsWith(github.event.workflow_run.head_branch, 'impl/'))
+       startsWith(github.event.workflow_run.head_branch, 'story/'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
