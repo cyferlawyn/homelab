@@ -72,6 +72,14 @@ if [ -x scripts/ingress-compose-check.sh ]; then
   fi
 fi
 
+# Spec 005 AC-6, AC-7, AC-14: logs README headings, retention name and disk bound.
+if [ -x scripts/logs-docs-check.sh ]; then
+  if ! ./scripts/logs-docs-check.sh; then
+    dump
+    exit 1
+  fi
+fi
+
 # Spec 005 AC-1, 6, 7, 12: static compose checks for the log services.
 if [ -x scripts/logs-compose-check.sh ]; then
   if ! ./scripts/logs-compose-check.sh; then
