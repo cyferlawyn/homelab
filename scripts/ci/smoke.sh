@@ -72,6 +72,31 @@ if [ -x scripts/ingress-compose-check.sh ]; then
   fi
 fi
 
+# Spec 005 AC-6, AC-7, AC-14: logs README headings, retention name and disk bound.
+if [ -x scripts/logs-docs-check.sh ]; then
+  if ! ./scripts/logs-docs-check.sh; then
+    dump
+    exit 1
+  fi
+fi
+
+# Spec 005 AC-1, 6, 7, 12: static compose checks for the log services.
+if [ -x scripts/logs-compose-check.sh ]; then
+  if ! ./scripts/logs-compose-check.sh; then
+    dump
+    exit 1
+  fi
+fi
+
+# Spec 005 AC-2, 3, 4, 8, 9, 10, 11, 13, 15: marker emitter, search, recreate/restart resilience, auth and TLS.
+# Placed before the ingress smoke, which restarts the stack.
+if [ -x scripts/logs-smoke.sh ]; then
+  if ! ./scripts/logs-smoke.sh; then
+    dump
+    exit 1
+  fi
+fi
+
 # Spec 003: ingress assertions (AC-1, 2, 3, 5, 8, 12, 15). Restarts the stack (down/up) at the end.
 if [ -x scripts/ingress-smoke.sh ]; then
   if ! ./scripts/ingress-smoke.sh; then

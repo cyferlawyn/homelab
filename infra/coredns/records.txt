@@ -17,3 +17,5 @@ telegraf.mon.lab.internal
 blackbox.mon.lab.internal
 alertmanager.mon.lab.internal
 mailpit.mon.lab.internal
+# Log aggregation (spec 005): UI and API through the ingress
+logs.lab.internal

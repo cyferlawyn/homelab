@@ -60,9 +60,10 @@ if jq -e '[.services[].image // empty | select(test(":latest($|@)") or ((split("
   ok "no unpinned/latest images in compose config"
 else bad "compose config has an image without a tag or with :latest"; fi
 
-# No service other than telegraf mounts the Docker socket (covers services outside the monitoring list).
-others=$(jq -r '[.services | to_entries[] | select(.key != "telegraf") | select([.value.volumes[]? | (.source // "") | select(test("docker\\.sock"))] | length > 0) | .key] | join(" ")' <<<"$cfg")
-if [ -z "$others" ]; then ok "only telegraf mounts the Docker socket"; else bad "Docker socket mounted by: $others"; fi
+# No service other than telegraf mounts the Docker socket (covers services outside the monitoring list),
+# except logcollector (spec 005, owner-approved read-only exception, checked by scripts/logs-compose-check.sh).
+others=$(jq -r '[.services | to_entries[] | select(.key != "telegraf" and .key != "logcollector") | select([.value.volumes[]? | (.source // "") | select(test("docker\\.sock"))] | length > 0) | .key] | join(" ")' <<<"$cfg")
+if [ -z "$others" ]; then ok "only telegraf (and the spec 005 logcollector) mount the Docker socket"; else bad "Docker socket mounted by: $others"; fi
 
 # --- Repo hygiene (AC-16): secret inputs only as *.example ---
 tracked=$(git ls-files)

@@ -1,0 +1,96 @@
+// Spec 005 / T2: log collector configuration (FR-11). Mounted read-only into `logcollector`.
+// Containers are discovered through the Docker API; a container opts out with the label logs.exclude=true.
+// The host systemd journal is tagged source=host. Everything is pushed to VictoriaLogs with Basic Auth.
+
+discovery.docker "containers" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "5s"
+}
+
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  // Opt-out (FR-5): `labels: ["logs.exclude=true"]` on a service.
+  rule {
+    source_labels = ["__meta_docker_container_label_logs_exclude"]
+    regex         = "true"
+    action        = "drop"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+
+  // Containers started without Compose fall back to their name.
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+
+  rule {
+    source_labels = ["service", "container"]
+    separator     = ";"
+    regex         = ";(.+)"
+    target_label  = "service"
+    replacement   = "$1"
+  }
+
+  rule {
+    target_label = "source"
+    replacement  = "container"
+  }
+}
+
+loki.source.docker "containers" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.containers.output
+  forward_to = [loki.process.containers.receiver]
+}
+
+// Only the labels below are kept (Alloy 1.22 exposes no stdout/stderr label for Docker sources).
+loki.process "containers" {
+  forward_to = [loki.write.victorialogs.receiver]
+
+  stage.label_keep {
+    values = ["source", "service", "container"]
+  }
+}
+
+loki.relabel "journal" {
+  forward_to = []
+
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    target_label  = "service"
+  }
+
+  rule {
+    source_labels = ["__journal_priority_keyword"]
+    target_label  = "priority"
+  }
+
+  rule {
+    source_labels = ["__journal__hostname"]
+    target_label  = "container"
+  }
+}
+
+// No `path`: the default locations /var/log/journal and /run/log/journal are both mounted read-only.
+loki.source.journal "host" {
+  relabel_rules = loki.relabel.journal.rules
+  labels        = { source = "host" }
+  forward_to    = [loki.write.victorialogs.receiver]
+}
+
+loki.write "victorialogs" {
+  endpoint {
+    url = "http://victorialogs:9428/insert/loki/api/v1/push?_stream_fields=source,service,container"
+
+    basic_auth {
+      username      = sys.env("LOGS_USER")
+      password_file = "/run/secrets/logs_password"
+    }
+  }
+}

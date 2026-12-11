@@ -6,8 +6,8 @@ Prerequisite: specs 002 (DNS) and 003 (ingress, `lab_tls`, `lab-backend`, `hello
 
 Sizing: 4 tasks, each a runnable vertical slice that carries its own checks, README section and `docs/stack.md` entry. The former throw-away spike, scaffolding, static-check, docs, retention-test and tuning tasks are folded into the slice that introduces the behaviour they check. Assumptions from the plan's spike table are verified inside the task that first depends on them; any deviation that affects spec or plan goes back as a separate spec/plan PR, never a silent drift.
 
-- [ ] T1 Log store, end to end: `victorialogs` behind the ingress, with retention and its checks
-  - Files: `.gitignore` (ignore `infra/logs/secrets/*` except `*.example`), `.env.example` (`LOGS_USER=lab`, `LOGS_RETENTION=7d`, `LOGS_MAX_DISK=1GiB`, `LOGS_NET_SUBNET=172.31.55.0/24`, `DOCKER_GID`), `infra/logs/secrets/logs_password.example`, `scripts/logs-bootstrap.sh` (random password into `infra/logs/secrets/logs_password` if absent, mode 0600; sets `DOCKER_GID` in `.env` from the socket's group if unset; idempotent), `infra/coredns/records.txt` (add `logs.lab.internal`), `infra/logs/{compose.yaml,ingress.caddy}`, `compose.yaml` (`include:` of `infra/logs/compose.yaml`), `scripts/ci/bootstrap.sh` (append: logs defaults into the CI `.env`, call `scripts/logs-bootstrap.sh` before `compose up`), `scripts/logs-compose-check.sh` (validator over `docker compose config --format json`) and its guarded call in `scripts/ci/smoke.sh`, `scripts/logs-test-retention.sh` and its guarded call in `scripts/ci/nightly.sh`, `infra/logs/README.md` (store, retention, disk usage, access and TLS sections), `docs/stack.md` (image tag and digest), `specs/005-log-aggregation/research-notes.md` (only if spike findings deviate from the plan)
+- [x] T1 Log store, end to end: `victorialogs` behind the ingress, with retention and its checks
+  - Files: `.gitignore` (ignore `infra/logs/secrets/*` except `*.example`), `.env.example` (`LOGS_USER=lab`, `LOGS_RETENTION=7d`, `LOGS_MAX_DISK=1GiB`, `LOGS_NET_SUBNET=172.31.58.0/24`, `DOCKER_GID`), `infra/logs/secrets/logs_password.example`, `scripts/logs-bootstrap.sh` (random password into `infra/logs/secrets/logs_password` if absent, mode 0600; sets `DOCKER_GID` in `.env` from the socket's group if unset; idempotent), `infra/coredns/records.txt` (add `logs.lab.internal`), `infra/logs/{compose.yaml,ingress.caddy}`, `compose.yaml` (`include:` of `infra/logs/compose.yaml`), `scripts/ci/bootstrap.sh` (append: logs defaults into the CI `.env`, call `scripts/logs-bootstrap.sh` before `compose up`), `scripts/logs-compose-check.sh` (validator over `docker compose config --format json`) and its guarded call in `scripts/ci/smoke.sh`, `scripts/logs-test-retention.sh` and its guarded call in `scripts/ci/nightly.sh`, `infra/logs/README.md` (store, retention, disk usage, access and TLS sections), `docs/stack.md` (image tag and digest), `specs/005-log-aggregation/research-notes.md` (only if spike findings deviate from the plan)
   - Covers: AC-1 (store), AC-6, AC-7, AC-10, AC-11, AC-12, AC-14 (sections written so far), AC-15 (name), FR-1, FR-7, FR-9, FR-10, NFR-1, NFR-2, NFR-3, NFR-6
   - Depends on: the spec 003 ingress
   - Done when:
@@ -17,7 +17,7 @@ Sizing: 4 tasks, each a runnable vertical slice that carries its own checks, REA
     - `scripts/logs-test-retention.sh` (also run by `scripts/ci/nightly.sh`) starts a throw-away store with the shortest retention accepted by the image on its own volume and network, pushes an old and a fresh entry, waits the bounded time, asserts only the fresh one is returned and cleans up; the lab stack is untouched.
     - `scripts/pki-smoke.sh`, `scripts/dns-smoke.sh` and the ingress smoke still pass; `shellcheck` and `yamllint .` clean.
 
-- [ ] T2 Collector: `logcollector` ships container logs into the store
+- [x] T2 Collector: `logcollector` ships container logs into the store
   - Files: `infra/logs/compose.yaml` (add `logcollector`, volume `logcollector-data`, read-only mounts for the Docker socket, `/var/log/journal`, `/run/log/journal`, `/etc/machine-id` and the config, `group_add: [${DOCKER_GID}]`), `infra/logs/config.alloy` (container discovery with the `logs.exclude=true` opt-out, fields `source`, `service`, `container`, `stream`; journal source tagged `source=host`; push with Basic Auth from the secret), `scripts/logs-compose-check.sh` (extend to `logcollector`), `infra/logs/README.md` (what is collected, add or exclude a service, the documented Docker-socket exception and the two plaintext internal hops), `docs/stack.md` (image tag and digest), `specs/005-log-aggregation/research-notes.md` (spike results and deviations, only if any)
   - Covers: AC-1, AC-4 (mechanism), AC-12, FR-2, FR-3, FR-4 (mechanism), FR-5, FR-8 (mechanism), FR-11, NFR-2, NFR-3, NFR-4
   - Depends on: T1
@@ -27,7 +27,7 @@ Sizing: 4 tasks, each a runnable vertical slice that carries its own checks, REA
     - An authenticated query to `https://logs.lab.internal/select/logsql/query` for `service:step-ca` and for `service:hello` each returns lines carrying `source=container` and `container`.
     - No existing service's `logging:` block changed (`git diff` over the other `infra/*/compose.yaml` shows none); `yamllint` and `shellcheck` clean.
 
-- [ ] T3 Smoke script: marker emitter, search, recreate and restart resilience, wired into CI
+- [x] T3 Smoke script: marker emitter, search, recreate and restart resilience, wired into CI
   - Files: `infra/logs/compose.test.yaml` (`logmark` service on the existing BusyBox pin, prints a unique line passed in by the script; started only by the smoke script), `scripts/logs-smoke.sh`, `scripts/ci/smoke.sh` (guarded `[ -x scripts/logs-smoke.sh ]` call with `dump` on failure, placed before the ingress smoke that restarts the stack), `infra/logs/README.md` (searching and filtering with example LogsQL and `curl --cacert` queries; troubleshooting)
   - Covers: AC-2, AC-3, AC-4, AC-8, AC-9, AC-10, AC-11, AC-13, AC-14 (sections written so far), AC-15, FR-6, FR-8, FR-9
   - Depends on: T2
@@ -43,7 +43,7 @@ Sizing: 4 tasks, each a runnable vertical slice that carries its own checks, REA
     - (AC-15) a client using only the lab DNS resolves `logs.lab.internal` to `LAB_HOST_IPV4` and queries succeed from an internal-only network.
     - The script removes `logmark` and the client afterwards; every README example query is run once and returns the documented kind of result; `shellcheck` and `yamllint` clean.
 
-- [ ] T4 Host logs, README completion and measured resource bound
+- [x] T4 Host logs, README completion and measured resource bound
   - Files: `scripts/logs-smoke.sh` (host check as a separate function), `infra/logs/config.alloy` (only if the host-journal findings require adjusting labels), `infra/logs/README.md` (remaining sections: host logs with the manual check, retention and disk bound from measurement, manual LAN-device check; all seven headings), `scripts/logs-docs-check.sh` and its guarded call in `scripts/ci/smoke.sh`, `infra/logs/compose.yaml` (adjust `mem_limit` only if measurements demand), `.env.example` (only if a default changes), `docs/stack.md` (consistency)
   - Covers: AC-5, AC-6 (README names the value), AC-7 (bound stated from measurement), AC-14, AC-15 (manual check documented), FR-4, FR-5, FR-12, NFR-5
   - Depends on: T3

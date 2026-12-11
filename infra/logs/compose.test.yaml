@@ -1,0 +1,26 @@
+# Spec 005 / T3: marker emitter for scripts/logs-smoke.sh. NOT part of the lab stack: it is not included by
+# compose.yaml and is only started by the smoke script (`docker compose -f infra/logs/compose.test.yaml -p logs-smoke`).
+# It prints the unique line passed in as MARK once at start; recreating it prints the next marker.
+services:
+  logmark:
+    # Same BusyBox pin as infra/coredns/Dockerfile.
+    image: busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+    command: ["sh", "-c", "echo \"$$MARK\"; exec sleep 3600"]
+    environment:
+      MARK: ${MARK:?set MARK to the marker line}
+    network_mode: none
+    restart: "no"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 16m
+    pids_limit: 20
+    healthcheck:
+      test: ["CMD", "true"]
+      interval: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: "1"
