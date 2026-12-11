@@ -9,7 +9,7 @@ README=infra/step-ca/README.md
 ROOT=pki/certs/root_ca.crt
 fail=0
 
-for h in Linux macOS Windows iOS Android Firefox Containers; do
+for h in Linux macOS Windows iOS Android Firefox Containers "Database volume"; do
   if grep -Eq "^#{2,4} ${h}[[:space:]]*$" "$README"; then
     echo "ok   heading: $h"
   else

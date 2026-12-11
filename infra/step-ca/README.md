@@ -6,14 +6,14 @@ Spec: [001](../../specs/001-internal-ca/spec.md) · Plan: [plan.md](../../specs/
 
 `step-ca` runs the online **intermediate** CA with a single ACME provisioner (no SCEP, no JWK).
 
-- Image: `smallstep/step-ca:0.30.2` pinned by digest.
+- Image: local `homelab/step-ca:0.30.2`, built from `smallstep/step-ca:0.30.2` pinned by digest in `infra/step-ca/Dockerfile`.
 - Network: `lab-pki` (`internal: true`, no egress). No host ports are published. Other services reach it at `https://ca.lab.internal:9000` (Docker alias; override with `CA_HOSTNAME`).
 - ACME directory: `https://ca.lab.internal:9000/acme/acme/directory`.
 - Persistence: the `step-ca-db` volume holds the issuance database. The root key is never in a volume.
 - Hardening: read-only root FS, `cap_drop: ALL` plus `NET_BIND_SERVICE` (the image's `step-ca` binary needs that file capability to exec), `no-new-privileges`, 256 MiB memory limit, pids limit.
 - Healthcheck: `step ca health` against `localhost:9000` using the lab root certificate.
-- `step-ca-init`: one-shot container (same image, runs as root with only `CHOWN`, no network) that makes the fresh `step-ca-db` volume writable for the `step` user, then exits. `step-ca` waits for it.
 - Restart `unless-stopped`; logs use `json-file` (10 MiB x 3).
+- No init container: see [Database volume](#database-volume).
 
 The lab's web services get their certificates from this CA through the ingress: see [ingress](../ingress/README.md).
 
@@ -24,6 +24,14 @@ The lab's web services get their certificates from this CA through the ingress: 
 3. `docker compose up -d --wait`
 
 `pki/` is git-ignored and generated per clone. Compose reads the intermediate key and password from `pki/secrets/` as Docker secrets.
+
+## Database volume
+
+The upstream image has no `/home/step/db`, so a fresh named volume there would be root-owned while `step-ca` runs as the unprivileged `step` user with all capabilities dropped. Spec 011 fixes this without a leftover one-shot container: `infra/step-ca/Dockerfile` builds the local image `homelab/step-ca:0.30.2` from the same digest-pinned upstream image and only adds `/home/step/db` (mode 0700, owned by `step`). A new named volume copies owner and mode from that image directory on first mount, so the CA can write its database from the first start. `docker compose up -d --wait` therefore leaves no stopped container (`docker ps -a --filter status=exited` is empty); [ADR 0007](../../docs/adr/0007-oneshot-free-ca-and-declared-exemptions.md) has the reasoning.
+
+Upgrading an existing lab: the `step-ca-db` volume already belongs to `step` (the old init container chowned it), so it is kept as is and no wipe is needed. `docker compose up -d --build --remove-orphans` builds the local image, recreates `step-ca` and removes the stopped `step-ca-init` container of the old version. If you do not use `--remove-orphans`, remove it by hand with `docker rm homelab-step-ca-init-1` (the name depends on the Compose project name).
+
+Checks: `scripts/hygiene-smoke.sh` (no stopped container, hardening, restart with state kept) and `scripts/hygiene-test-upgrade.sh` (same volume after restart, volume prepared the old way); the second one also runs nightly.
 
 ## Root key backup
 

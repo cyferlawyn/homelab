@@ -4,6 +4,10 @@ updates:
     directory: /infra/step-ca
     schedule:
       interval: weekly
+  - package-ecosystem: docker
+    directory: /infra/step-ca
+    schedule:
+      interval: weekly
   - package-ecosystem: docker-compose
     directory: /infra/pki-sample
     schedule:

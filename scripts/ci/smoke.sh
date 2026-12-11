@@ -135,6 +135,14 @@ if [ -x scripts/monitoring-smoke.sh ]; then
   fi
 fi
 
+# Spec 011 AC-6, AC-8, AC-10: no stopped container after startup, CA hardening, restart with state kept.
+if [ -x scripts/hygiene-smoke.sh ]; then
+  if ! ./scripts/hygiene-smoke.sh; then
+    dump
+    exit 1
+  fi
+fi
+
 # Spec 004 end-to-end alert tests (AC-4, 5, 9, 13). Timings are shortened inside the script
 # (MON_DOWN_FOR=30s, lowered certificate threshold); each mode restores the stack.
 if [ -x scripts/monitoring-test-alerts.sh ]; then
