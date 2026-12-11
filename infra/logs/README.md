@@ -74,6 +74,32 @@ runs with every capability dropped except `DAC_OVERRIDE` (needed for the 0600 pa
 `lab-logs` network only (no egress, no published ports), pinned image, config from git mounted read-only. The journal directories and
 `/etc/machine-id` are read-only mounts too. Plaintext internal hop: `logcollector` to `victorialogs` on `lab-logs` (Basic Auth, no egress).
 
+## Searching and filtering
+Open `https://logs.lab.internal/select/vmui/` (Basic Auth) and type a LogsQL query, or call the API. The examples assume the netrc
+file from *Access and TLS*:
+
+```bash
+# all lines of one Compose service
+curl --cacert pki/certs/root_ca.crt --netrc-file infra/logs/secrets/netrc https://logs.lab.internal/select/logsql/query   --data-urlencode 'query=service:step-ca' -d limit=20
+# a text in one service
+curl --cacert pki/certs/root_ca.crt --netrc-file infra/logs/secrets/netrc https://logs.lab.internal/select/logsql/query   --data-urlencode 'query=service:hello error' -d limit=20
+# a time window (RFC 3339)
+curl --cacert pki/certs/root_ca.crt --netrc-file infra/logs/secrets/netrc https://logs.lab.internal/select/logsql/query   --data-urlencode 'query=service:step-ca' -d start=2026-12-10T00:00:00Z -d end=2026-12-10T12:00:00Z -d limit=20
+```
+
+Fields: `service` (Compose service), `container`, `source` (`container`), `_time`, `_msg`. Output is one JSON object per line.
+
+## Troubleshooting
+- **No lines at all:** `docker compose ps` must show `logcollector` and `victorialogs` healthy; read `docker logs logcollector`.
+- **A service is missing:** it carries the label `logs.exclude=true`, or it started less than ~5 s ago (discovery refresh).
+- **401:** wrong user or password; the password is in `infra/logs/secrets/logs_password`, the user is `LOGS_USER`.
+- **Certificate error:** pass `--cacert pki/certs/root_ca.crt`; never turn verification off.
+- **Lines lost after an outage:** the collector retries for a few minutes; longer store outages drop what Docker's json-file rotation
+  (10 MiB x 3 per container) already discarded.
+- **Checks:** `scripts/logs-smoke.sh` (run by `scripts/ci/smoke.sh`) emits a marker from `infra/logs/compose.test.yaml`, finds it,
+  recreates the emitter, restarts the collector and the store, and checks Basic Auth, TLS and DNS.
+
 ## Checks
 - `scripts/logs-compose-check.sh`: static assertions (store and collector) on the resolved compose config (run by `scripts/ci/smoke.sh`).
 - `scripts/logs-test-retention.sh`: retention enforcement (run by `scripts/ci/nightly.sh`).
+- `scripts/logs-smoke.sh`: end-to-end checks with a marker emitter (run by `scripts/ci/smoke.sh`).
