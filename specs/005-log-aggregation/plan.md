@@ -66,7 +66,7 @@ Defaults for all services: `restart: unless-stopped`, json-file log driver (10m 
 ## Networks, ports, DNS names
 | Network | Kind | Members | Purpose |
 |---------|------|---------|---------|
-| `lab-logs` (new) | **internal**, subnet `${LOGS_NET_SUBNET:-172.31.55.0/24}` | `victorialogs`, `logcollector` | Ingestion path, no egress |
+| `lab-logs` (new) | **internal**, subnet `${LOGS_NET_SUBNET:-172.31.58.0/24}` | `victorialogs`, `logcollector` | Ingestion path, no egress |
 | `lab-backend` (spec 003, internal) | | `victorialogs` | The ingress reaches the store here |
 
 - **No host ports published.** The only LAN entry is the ingress on 443.
