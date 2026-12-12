@@ -15,7 +15,7 @@ tests:
       # Monitoring components are covered by monitoring-self, not by TargetDown.
       - series: 'up{job="node-exporter", instance="node.mon.lab.internal:443"}'
         values: "0x12"
-      - series: 'probe_success{job="ca", instance="https://ca.lab.internal:9000/health"}'
+      - series: 'probe_success{job="ca", instance="https://ca.lab.internal:9000/health", self_renewed="true"}'
         values: "1 1 0x10"
     alert_rule_test:
       - eval_time: 3m
@@ -37,6 +37,7 @@ tests:
           - exp_labels:
               severity: critical
               job: ca
+              self_renewed: "true"
               instance: https://ca.lab.internal:9000/health
             exp_annotations:
               summary: "Probe of https://ca.lab.internal:9000/health fails"
@@ -62,3 +63,70 @@ tests:
             exp_annotations:
               summary: "Container of service hello is not running"
               description: "No running container of Compose service hello for 2m."
+
+  # Spec 011 (AC-4): one-shots declared with lab.oneshot="true" do not alert after a clean exit; a failed
+  # one-shot, a stopped long-running service and a crash loop (no running container for longer than the
+  # configured time) still do.
+  - interval: 1m
+    input_series:
+      # One-shot that exited 0: no alert.
+      - series: 'docker_container_status_uptime_ns{com_docker_compose_service="init-ok", container_status="exited", lab_oneshot="true"}'
+        values: "5x14"
+      - series: 'docker_container_status_exitcode{com_docker_compose_service="init-ok", container_status="exited", lab_oneshot="true"}'
+        values: "0x14"
+      # One-shot that exited 1: alert.
+      - series: 'docker_container_status_uptime_ns{com_docker_compose_service="init-fail", container_status="exited", lab_oneshot="true"}'
+        values: "5x14"
+      - series: 'docker_container_status_exitcode{com_docker_compose_service="init-fail", container_status="exited", lab_oneshot="true"}'
+        values: "1x14"
+      # Long-running service that stopped (exit 0, not declared a one-shot): alert.
+      - series: 'docker_container_status_uptime_ns{com_docker_compose_service="stopped", container_status="running"}'
+        values: "1 1 1 stale"
+      - series: 'docker_container_status_exitcode{com_docker_compose_service="stopped", container_status="running"}'
+        values: "0x14"
+      # Crash loop: running for a minute, then no running container for 8 minutes, then running again.
+      - series: 'docker_container_status_uptime_ns{com_docker_compose_service="crashy", container_status="running"}'
+        values: "1 stale stale stale stale stale stale stale stale 1 1 1 1 1"
+      # Healthy service.
+      - series: 'docker_container_status_uptime_ns{com_docker_compose_service="healthy", container_status="running"}'
+        values: "1x14"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: ContainerDown
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: ContainerDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              com_docker_compose_service: init-fail
+            exp_annotations:
+              summary: "Container of service init-fail is not running"
+              description: "No running container of Compose service init-fail for 2m."
+          - exp_labels:
+              severity: critical
+              com_docker_compose_service: stopped
+            exp_annotations:
+              summary: "Container of service stopped is not running"
+              description: "No running container of Compose service stopped for 2m."
+          - exp_labels:
+              severity: critical
+              com_docker_compose_service: crashy
+            exp_annotations:
+              summary: "Container of service crashy is not running"
+              description: "No running container of Compose service crashy for 2m."
+      - eval_time: 12m
+        alertname: ContainerDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              com_docker_compose_service: init-fail
+            exp_annotations:
+              summary: "Container of service init-fail is not running"
+              description: "No running container of Compose service init-fail for 2m."
+          - exp_labels:
+              severity: critical
+              com_docker_compose_service: stopped
+            exp_annotations:
+              summary: "Container of service stopped is not running"
+              description: "No running container of Compose service stopped for 2m."

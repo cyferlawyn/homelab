@@ -14,6 +14,10 @@ tests:
       # 9 days left: warning only.
       - series: 'probe_ssl_earliest_cert_expiry{job="tls-hello", instance="https://hello.lab.internal"}'
         values: "777600x20"
+      # The CA's own server certificate: self-renewed with a 24 h lifetime, so always below both thresholds
+      # but labelled self_renewed="true" by its probe job: no alert (spec 011, AC-1).
+      - series: 'probe_ssl_earliest_cert_expiry{job="ca", instance="https://ca.lab.internal:9000/health", self_renewed="true"}'
+        values: "86400x20"
       # 2 days left: warning and critical.
       - series: 'probe_ssl_earliest_cert_expiry{job="tls-ca", instance="https://ca.lab.internal"}'
         values: "172800x20"

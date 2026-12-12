@@ -24,11 +24,20 @@ groups:
       # Keys on the absence of a `running` series per Compose service, never on the presence of an
       # `exited` one (Telegraf keeps stale series for a while after a restart). Label names are
       # confirmed against live data in task T5.
+      # One-shot services (spec 011) declare the Compose label lab.oneshot="true" (exported by Telegraf as
+      # lab_oneshot). They are expected to exit, so a service that carried the label is left out, except
+      # while one of its containers exited with a non-zero code (a failed one-shot still alerts).
       - alert: ContainerDown
         expr: |
           count by (com_docker_compose_service) (last_over_time(docker_container_status_uptime_ns{com_docker_compose_service!=""}[1d]))
           unless
           count by (com_docker_compose_service) (docker_container_status_uptime_ns{container_status="running"})
+          unless
+          (
+            count by (com_docker_compose_service) (last_over_time(docker_container_status_uptime_ns{lab_oneshot="true"}[1d]))
+            unless
+            count by (com_docker_compose_service) (docker_container_status_exitcode{lab_oneshot="true"} != 0)
+          )
         for: @MON_DOWN_FOR@
         labels:
           severity: critical

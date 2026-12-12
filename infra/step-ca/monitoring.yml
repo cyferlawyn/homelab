@@ -20,3 +20,8 @@ scrape_configs:
         target_label: instance
       - target_label: __address__
         replacement: blackbox.mon.lab.internal:443
+      # step-ca issues and renews its own server certificate with a 24 h lifetime, so its expiry is
+      # always below the certificate alert thresholds. The label excludes it from CertificateExpiring*
+      # (spec 011); ProbeFailed still covers an unreachable CA or a certificate that was not renewed.
+      - target_label: self_renewed
+        replacement: "true"

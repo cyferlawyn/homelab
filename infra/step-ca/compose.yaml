@@ -2,11 +2,12 @@
 # Requires `scripts/pki-bootstrap.sh` to have run (creates ./pki/).
 services:
   step-ca:
-    image: &step-ca-image smallstep/step-ca:0.30.2@sha256:a2b17872915c193259b75a5474c398326f41bd199f0842093e52cf4182bc8270
+    # Local image (spec 011): the pinned upstream image plus a database directory owned by `step`,
+    # so a fresh volume is writable without a root one-shot. Base digest pinned in the Dockerfile.
+    image: homelab/step-ca:0.30.2
+    build:
+      context: .
     container_name: step-ca
-    depends_on:
-      step-ca-init:
-        condition: service_completed_successfully
     command: ["/usr/local/bin/step-ca", "--password-file", "/run/secrets/ca_password", "/home/step/config/ca.json"]
     restart: unless-stopped
     read_only: true
@@ -38,30 +39,6 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
-    logging:
-      driver: json-file
-      options:
-        max-size: 10m
-        max-file: "3"
-
-  # One-shot: a fresh named volume is root-owned, but step-ca runs as the unprivileged `step`
-  # user with all capabilities dropped, so it cannot create its database lock file. This
-  # container fixes the ownership once and exits (no healthcheck needed: it does not stay up).
-  step-ca-init:
-    image: *step-ca-image
-    user: "0:0"
-    entrypoint: ["chown", "-R", "step:step", "/home/step/db"]
-    restart: "no"
-    read_only: true
-    cap_drop: [ALL]
-    cap_add: [CHOWN]
-    security_opt:
-      - no-new-privileges:true
-    mem_limit: 64m
-    pids_limit: 50
-    volumes:
-      - step-ca-db:/home/step/db
-    network_mode: none
     logging:
       driver: json-file
       options:
