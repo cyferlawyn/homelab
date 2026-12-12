@@ -40,6 +40,16 @@ if [ -x scripts/pki-docs-check.sh ]; then
   fi
 fi
 
+# Spec 011 AC-6, AC-7, AC-8, AC-10: a freshly started stack has no stopped container, only Watchdog fires,
+# the CA stays hardened and a restart keeps its state. Runs early on purpose: the later smoke scripts create
+# and remove throw-away containers, and ContainerDown keeps alerting for a day about a service that vanished.
+if [ -x scripts/hygiene-smoke.sh ]; then
+  if ! ./scripts/hygiene-smoke.sh; then
+    dump
+    exit 1
+  fi
+fi
+
 # Spec 002 AC-7, AC-11: DNS docs headings and link.
 if [ -x scripts/dns-docs-check.sh ]; then
   if ! ./scripts/dns-docs-check.sh; then
@@ -143,18 +153,10 @@ if [ -x scripts/monitoring-smoke.sh ]; then
   fi
 fi
 
-# Spec 011 AC-6, AC-8, AC-10: no stopped container after startup, CA hardening, restart with state kept.
-if [ -x scripts/hygiene-smoke.sh ]; then
-  if ! ./scripts/hygiene-smoke.sh; then
-    dump
-    exit 1
-  fi
-fi
-
 # Spec 004 end-to-end alert tests (AC-4, 5, 9, 13). Timings are shortened inside the script
 # (MON_DOWN_FOR=30s, lowered certificate threshold); each mode restores the stack.
 if [ -x scripts/monitoring-test-alerts.sh ]; then
-  for mode in cert down discover self; do
+  for mode in cert down discover oneshot self; do
     if ! ./scripts/monitoring-test-alerts.sh "$mode"; then
       dump
       exit 1

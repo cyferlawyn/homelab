@@ -7,7 +7,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 README=${MONITORING_README:-infra/monitoring/README.md}
 fail=0
 
-for h in "What is collected" "Add a service" "Alert rules and thresholds" "Self-renewed certificates" "Retention" "Alert channel" "Tests" "Troubleshooting"; do
+for h in "What is collected" "Add a service" "Alert rules and thresholds" "Self-renewed certificates" "One-shot services" "Retention" "Alert channel" "Tests" "Troubleshooting"; do
   if grep -Eq "^#{2,4} ${h}[[:space:]]*$" "$README"; then
     echo "ok   heading: $h"
   else

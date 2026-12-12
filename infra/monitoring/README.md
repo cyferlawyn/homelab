@@ -94,6 +94,30 @@ out of `CertificateExpiringSoon` and `CertificateExpiryCritical` but stays probe
 expired (it then fails verification), still fires `ProbeFailed`. No rule names a job or instance; the check
 `scripts/monitoring-rules-check.sh` fails if one does.
 
+### One-shot services
+A service that is meant to run once and exit (a bootstrap or initialisation container) declares it in its
+Compose definition with the label
+
+```yaml
+    labels:
+      lab.oneshot: "true"
+```
+
+Telegraf exports it as the metric label `lab_oneshot` (`docker_label_include` in `telegraf.conf`). `ContainerDown`
+leaves out a service that carried the label, so a one-shot that exited with code 0 raises no alert and no rule
+has to change when one is added. A one-shot that exited with a **non-zero** code still fires `ContainerDown`
+(a failed bootstrap is a real problem); once its container is removed the alert ends. Services without the label
+(everything long-running) alert as before when no container of them runs for `MON_DOWN_FOR`, which includes a
+crash loop. The lab itself has no one-shot service since spec 011 (see [step-ca](../step-ca/README.md#database-volume)).
+
+After a change to `telegraf.conf` restart Telegraf (`docker compose restart telegraf`), because it reads its
+configuration at start. Test: `scripts/monitoring-test-alerts.sh oneshot` starts two throw-away labelled one-shots
+(`infra/monitoring/compose.test.yaml`, exit 0 and exit 1) and shows that only the failing one alerts.
+
+`scripts/hygiene-smoke.sh quiet` checks that on a healthy, freshly started lab only `Watchdog` fires (after
+`MON_DOWN_FOR` plus the other delays). On a lab that really has a problem, for example a full host disk, name the
+alerts to skip with `QUIET_IGNORE="DiskUsageHigh"` for local runs; CI never sets it.
+
 ## Retention
 `METRICS_RETENTION_DAYS` (default 15) sets `--storage.tsdb.retention.time`; a fixed ceiling
 `--storage.tsdb.retention.size=10GB` (edit `compose.yaml` to change it) applies as well, so the TSDB uses at most

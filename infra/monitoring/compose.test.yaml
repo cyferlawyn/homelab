@@ -1,0 +1,43 @@
+# Spec 011 / T3: two throw-away one-shot services for `scripts/monitoring-test-alerts.sh oneshot`.
+# NOT part of the lab stack: compose.yaml does not include it, and the script starts and removes it
+# (`docker compose -f infra/monitoring/compose.test.yaml -p mon-oneshot-test`). Both declare the Compose label
+# lab.oneshot: "true" (docs: infra/monitoring/README.md, section "One-shot services").
+services:
+  oneshot-ok:
+    # Same BusyBox pin as infra/coredns/Dockerfile.
+    image: busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+    command: ["sh", "-c", "exit 0"]
+    labels:
+      lab.oneshot: "true"
+    network_mode: none
+    restart: "no"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 16m
+    pids_limit: 20
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: "1"
+
+  oneshot-fail:
+    image: busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+    command: ["sh", "-c", "exit 1"]
+    labels:
+      lab.oneshot: "true"
+    network_mode: none
+    restart: "no"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 16m
+    pids_limit: 20
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: "1"
