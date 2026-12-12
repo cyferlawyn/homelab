@@ -31,6 +31,8 @@ Secrets (`.env`, `infra/logs/secrets/logs_password`, `pki/secrets/`) are never c
 | [004](specs/004-metrics-alerting/spec.md) | Metrics and alerting (Prometheus, Alertmanager, node-exporter, Telegraf, blackbox, Mailpit as alert sink) | [monitoring](infra/monitoring/README.md) |
 | [005](specs/005-log-aggregation/spec.md) | Centralized log aggregation (VictoriaLogs store and UI, Grafana Alloy collector for containers and the host journal) | [logs](infra/logs/README.md) |
 
+Spec [011](specs/011-healthy-lab-hygiene/spec.md) keeps a healthy lab quiet and clean: no false certificate or container alerts, no stopped container after `docker compose up -d --wait` (see [step-ca](infra/step-ca/README.md#database-volume) and [monitoring](infra/monitoring/README.md#one-shot-services)); `scripts/hygiene-smoke.sh` and `scripts/hygiene-test-upgrade.sh` check it.
+
 Planned, not yet implemented: [006](specs/006-dashboards/spec.md) dashboards for metrics and logs (Grafana).
 
 ## Web endpoints
