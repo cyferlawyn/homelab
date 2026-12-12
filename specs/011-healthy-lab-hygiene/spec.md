@@ -1,5 +1,5 @@
 # Spec 011: A healthy lab stays quiet and clean (false alerts and leftover one-shot container)
-Status: Approved   ·   Issue: #123, #124   ·   Needs research: no
+Status: Implemented   ·   Issue: #123, #124   ·   Needs research: no
 
 ## Problem / Motivation
 A freshly started, healthy lab does not look healthy:
