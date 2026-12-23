@@ -2,7 +2,7 @@
 # Upstream's final stage is distroless (no shell), so the binary is copied into busybox.
 FROM coredns/coredns:1.15.0@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26 AS coredns
 
-FROM busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+FROM busybox:1.38.0@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
 COPY --from=coredns /coredns /tmp/coredns
 # Rewrite the binary so it loses upstream's cap_net_bind_service file capability: with
 # cap_drop ALL that capability makes exec fail. Port 53 is bound via the
